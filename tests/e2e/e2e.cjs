@@ -1,0 +1,309 @@
+// Drives the real desktop app (WebKitGTK webview) through tauri-driver: loads files into
+// every tool, runs it, checks the files it wrote, and screenshots each step.
+const { Builder, By, Key, until } = require('selenium-webdriver');
+const fs = require('fs');
+const path = require('path');
+
+const FX = process.env.FX;
+const OUT = process.env.SHOTS;
+const APP = process.env.APP;
+const results = [];
+const log = (ok, name, info = '') => { results.push([!!ok, name]); console.log(ok ? 'PASS' : 'FAIL', name, info ? `— ${info}` : ''); };
+const fx = (f) => path.join(FX, f);
+const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
+
+(async () => {
+  const driver = await new Builder()
+    .usingServer('http://127.0.0.1:4444/')
+    .withCapabilities({ browserName: 'wry', 'tauri:options': { application: APP } })
+    .build();
+  await driver.manage().window().setRect({ width: 1280, height: 820 }).catch(() => {});
+  const shot = async (name) => fs.writeFileSync(path.join(OUT, name + '.png'), await driver.takeScreenshot(), 'base64');
+  const sleep = (ms) => driver.sleep(ms);
+  const byText = (t, tag = '*') => By.xpath(`//${tag}[normalize-space(.)=${JSON.stringify(t)} or contains(normalize-space(.), ${JSON.stringify(t)}) and not(.//${tag}[contains(normalize-space(.), ${JSON.stringify(t)})])]`);
+  const click = async (t, tag = 'button') => {
+    const el = await driver.wait(until.elementLocated(byText(t, tag)), 8000);
+    await driver.executeScript('arguments[0].scrollIntoView({block:"center"})', el);
+    await el.click();
+    await sleep(300);
+  };
+  const drop = (paths) => driver.executeScript(`window.dispatchEvent(new CustomEvent('fjub-drop', {detail: arguments[0]}))`, paths.map(fx));
+  const tool = async (category, name, files, wait = 1500) => {
+    await click(category); await click(name);
+    if (files) { await drop(files); await sleep(wait); }
+  };
+  const runAndWait = async (label, timeout = 90000) => {
+    const btn = await driver.wait(until.elementLocated(By.xpath(`(//aside)[last()]//button[contains(., ${JSON.stringify(label)})]`)), 15000);
+    await driver.wait(until.elementIsEnabled(btn), 15000);
+    await btn.click();
+    const el = await driver.wait(until.elementLocated(By.xpath(`//*[normalize-space(.)='Done!'] | //*[contains(@style,'--danger')]`)), timeout);
+    const card = await el.findElement(By.xpath('./ancestor::div[contains(@class,"rounded-2xl")][1]'));
+    await sleep(400);
+    return (await card.getText()).replace(/\n/g, ' | ');
+  };
+  const waitFile = (f, ms = 8000) => new Promise((res) => {
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      if (fs.existsSync(fx(f))) { clearInterval(iv); res(true); } else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
+    }, 200);
+  });
+  const step = async (name, fn) => {
+    try { await fn(); } catch (e) { log(false, name, String(e).split('\n')[0]); await shot(`err-${name.replace(/\W+/g, '-')}`).catch(() => {}); }
+  };
+
+  try {
+    // ------------------------------------------------------------------ first run
+    await step('welcome', async () => {
+      await sleep(2500);
+      await shot('00-welcome');
+      const name = await driver.wait(until.elementLocated(By.css('input[placeholder="Your first name"]')), 10000);
+      await name.sendKeys('Priya');
+      await click('Let’s go');
+      await sleep(600);
+      await shot('01-home-empty');
+      log(true, 'welcome → home');
+    });
+
+    await step('home drop suggestions', async () => {
+      await drop(['Tax_2026.pdf', 'Lease.pdf']);
+      await sleep(800);
+      await shot('02-home-drop-pdfs');
+      const ok = (await driver.findElements(byText('Merge PDFs'))).length > 0;
+      log(ok, 'home suggests tools for dropped PDFs');
+    });
+
+    await step('command palette', async () => {
+      await driver.actions().keyDown(Key.CONTROL).sendKeys('k').keyUp(Key.CONTROL).perform();
+      await sleep(400);
+      await driver.actions().sendKeys('passport').perform();
+      await sleep(500);
+      await shot('03-command-palette');
+      await driver.actions().sendKeys(Key.ESCAPE).perform();
+      log(true, 'command palette (Ctrl+K) search');
+    });
+
+    await step('categories', async () => {
+      await click('PDF tools'); await sleep(400); await shot('04-pdf-tools');
+      await click('Photo tools'); await sleep(400); await shot('05-photo-tools');
+      log(true, 'category pages');
+    });
+
+    // ------------------------------------------------------------------ PDF tools
+    await step('pdf.merge', async () => {
+      await tool('PDF tools', 'Merge PDFs', ['Tax_2026.pdf', 'Lease.pdf'], 2500);
+      await shot('10-pdf-merge');
+      const t = await runAndWait('Merge 2 PDFs');
+      await shot('10-pdf-merge-done');
+      log(await waitFile('Tax_2026 (merged).pdf'), 'Merge PDFs', t);
+    });
+
+    await step('pdf.split', async () => {
+      await tool('PDF tools', 'Split PDF', ['Tax_2026.pdf'], 2500);
+      const input = await driver.findElement(By.css('aside input[type="text"], aside input:not([type])'));
+      await input.clear(); await input.sendKeys('1-2, 3-6');
+      await sleep(500);
+      await shot('11-pdf-split');
+      const t = await runAndWait('Make 2 files');
+      await shot('11-pdf-split-done');
+      log(await waitFile('Tax_2026 (pages 1-2).pdf') && await waitFile('Tax_2026 (pages 3-6).pdf'), 'Split PDF by ranges', t);
+    });
+
+    await step('pdf.compress', async () => {
+      await tool('PDF tools', 'Compress PDF', ['Tax_2026.pdf']);
+      await shot('12-pdf-compress');
+      const t = await runAndWait('Compress PDF');
+      await shot('12-pdf-compress-done');
+      log(await waitFile('Tax_2026 (compressed).pdf') && size('Tax_2026 (compressed).pdf') < size('Tax_2026.pdf'), 'Compress PDF (smaller)', t);
+    });
+
+    await step('pdf.toImages', async () => {
+      await tool('PDF tools', 'PDF to images', ['Lease.pdf'], 3000);
+      await shot('13-pdf-to-images');
+      const t = await runAndWait('Save 2 images');
+      await shot('13-pdf-to-images-done');
+      log(await waitFile('Lease (page 1).jpg') && await waitFile('Lease (page 2).jpg'), 'PDF to images', t);
+    });
+
+    await step('pdf.fromImages', async () => {
+      await tool('PDF tools', 'Photos to PDF', ['scan_page.png', 'IMG_0002_rotated.jpg'], 2000);
+      await shot('14-photos-to-pdf');
+      const t = await runAndWait('Make PDF from 2 photos');
+      await shot('14-photos-to-pdf-done');
+      log(await waitFile('scan_page.pdf'), 'Photos to PDF', t);
+    });
+
+    await step('pdf.organize', async () => {
+      await tool('PDF tools', 'Organize pages', ['Tax_2026.pdf'], 4000);
+      const del = await driver.findElements(By.css('button[aria-label="Delete page"]'));
+      await driver.executeScript('arguments[0].click()', del[1]);
+      await sleep(400);
+      await shot('15-pdf-organize');
+      const t = await runAndWait('Save 5 pages');
+      await shot('15-pdf-organize-done');
+      log(await waitFile('Tax_2026 (organized).pdf'), 'Organize pages (deleted one)', t);
+    });
+
+    await step('pdf.rotate', async () => {
+      await tool('PDF tools', 'Rotate PDF', ['Lease.pdf']);
+      await click('Upside down');
+      const pages = await driver.findElement(By.css('aside input[type="text"], aside input:not([type])'));
+      await pages.sendKeys('2');
+      await sleep(400);
+      await shot('16-pdf-rotate');
+      const t = await runAndWait('Rotate');
+      await shot('16-pdf-rotate-done');
+      log(await waitFile('Lease (rotated).pdf'), 'Rotate PDF (page 2 upside down)', t);
+    });
+
+    await step('pdf.protect', async () => {
+      await tool('PDF tools', 'Add password', ['Lease.pdf']);
+      const pws = await driver.findElements(By.css('aside input[type="password"]'));
+      await pws[0].sendKeys('family123'); await pws[1].sendKeys('family123');
+      await shot('17-pdf-protect');
+      const t = await runAndWait('Lock with password');
+      await shot('17-pdf-protect-done');
+      log(await waitFile('Lease (protected).pdf'), 'Add password', t);
+    });
+
+    await step('pdf.unlock', async () => {
+      await tool('PDF tools', 'Remove password', ['Lease (protected).pdf'], 500);
+      const pw = await driver.wait(until.elementLocated(By.css('input[placeholder^="This PDF has a password"]')), 10000);
+      await pw.sendKeys('wrong'); await click('Unlock'); await sleep(900);
+      const wrongShown = (await driver.findElements(byText('Wrong password', 'span'))).length > 0;
+      await shot('18-pdf-unlock-wrong-password');
+      await pw.clear(); await pw.sendKeys('family123'); await click('Unlock'); await sleep(1500);
+      await shot('18-pdf-unlock');
+      const t = await runAndWait('Remove password from 1 PDF');
+      await shot('18-pdf-unlock-done');
+      log(wrongShown && await waitFile('Lease (protected) (unlocked).pdf'), 'Remove password (wrong one rejected)', t);
+    });
+
+    await step('pdf.watermark', async () => {
+      await tool('PDF tools', 'Watermark', ['Tax_2026.pdf'], 3000);
+      await shot('19-pdf-watermark');
+      const t = await runAndWait('Add watermark');
+      await shot('19-pdf-watermark-done');
+      log(await waitFile('Tax_2026 (watermarked).pdf'), 'Watermark', t);
+    });
+
+    await step('pdf.pageNumbers', async () => {
+      await tool('PDF tools', 'Page numbers', ['Tax_2026.pdf'], 3000);
+      await shot('20-pdf-page-numbers');
+      const t = await runAndWait('Add page numbers');
+      await shot('20-pdf-page-numbers-done');
+      log(await waitFile('Tax_2026 (numbered).pdf'), 'Page numbers', t);
+    });
+
+    await step('pdf.sign', async () => {
+      await tool('PDF tools', 'Sign PDF', ['Lease.pdf'], 2500);
+      await drop(['signature.jpg']);
+      await sleep(2000);
+      await shot('21-pdf-sign');
+      const t = await runAndWait('Place signature');
+      await shot('21-pdf-sign-done');
+      log(await waitFile('Lease (signed).pdf'), 'Sign PDF', t);
+    });
+
+    // ------------------------------------------------------------------ Photo tools
+    await step('photo.resize passport', async () => {
+      await click('Home'); await click('Passport photo 35×45 mm');
+      await drop(['IMG_0001.jpg']); await sleep(2500);
+      await shot('30-photo-resize-passport');
+      const t = await runAndWait('Resize photo');
+      await shot('30-photo-resize-passport-done');
+      log(await waitFile('IMG_0001 (passport).jpg'), 'Resize: passport 35×45 mm preset', t);
+    });
+
+    await step('photo.resize exam', async () => {
+      await click('Home'); await click('Exam / job form photo');
+      await drop(['IMG_0001.jpg']); await sleep(2000);
+      await shot('31-photo-resize-exam');
+      const t = await runAndWait('Resize photo');
+      await shot('31-photo-resize-exam-done');
+      const s = size('IMG_0001 (exam).jpg');
+      log(s >= 20 * 1024 && s <= 50 * 1024, 'Resize: exam photo within 20–50 KB', `${Math.round(s / 1024)} KB`);
+    });
+
+    await step('photo.compress', async () => {
+      await tool('Photo tools', 'Compress photos', ['IMG_0001.jpg'], 2000);
+      await shot('32-photo-compress');
+      const t = await runAndWait('Compress');
+      await shot('32-photo-compress-done');
+      log(await waitFile('IMG_0001 (compressed).jpg') && size('IMG_0001 (compressed).jpg') < size('IMG_0001.jpg'), 'Compress photos (smaller)', t);
+    });
+
+    await step('photo.convert heic', async () => {
+      await tool('Photo tools', 'Convert photos', ['IMG_0003.HEIC'], 0);
+      await driver.wait(until.elementLocated(byText('1 iPhone HEIC photo', 'div')), 30000);
+      await sleep(1000);
+      await shot('33-photo-convert-heic');
+      const t = await runAndWait('Convert to JPG');
+      await shot('33-photo-convert-heic-done');
+      log(await waitFile('IMG_0003.jpg'), 'Convert iPhone HEIC → JPG (next to original)', t);
+    });
+
+    await step('photo.edit', async () => {
+      await tool('Photo tools', 'Crop & rotate', ['IMG_0002_rotated.jpg'], 2000);
+      await click('Right');
+      await click('1:1');
+      await sleep(800);
+      await shot('34-photo-edit');
+      const t = await runAndWait('Save photo');
+      await shot('34-photo-edit-done');
+      log(await waitFile('IMG_0002_rotated (edited).jpg'), 'Crop & rotate', t);
+    });
+
+    await step('photo.printSheet', async () => {
+      await tool('Photo tools', 'Passport photo sheet', ['IMG_0001.jpg'], 2500);
+      await shot('35-photo-print-sheet');
+      const t = await runAndWait('Make sheet with');
+      await shot('35-photo-print-sheet-done');
+      log(await waitFile('IMG_0001 (print sheet).jpg'), 'Passport photo print sheet', t);
+    });
+
+    await step('photo.strip', async () => {
+      await tool('Photo tools', 'Remove location', ['IMG_0001.jpg'], 2000);
+      await shot('36-photo-remove-location');
+      const t = await runAndWait('Clean photo');
+      await shot('36-photo-remove-location-done');
+      const out = (await waitFile('IMG_0001 (clean).jpg')) && fs.readFileSync(fx('IMG_0001 (clean).jpg'));
+      // GPS IFD pointer tag 0x8825 must be gone.
+      const gpsGone = out && !out.includes(Buffer.from([0x25, 0x88, 0x04, 0x00]));
+      log(gpsGone, 'Remove location (GPS gone from file)', t);
+    });
+
+    await step('photo.rename', async () => {
+      await tool('Photo tools', 'Rename photos', ['IMG_0001.jpg', 'logo.png'], 2000);
+      await shot('37-photo-rename');
+      const t = await runAndWait('Copy & rename 2 files');
+      await shot('37-photo-rename-done');
+      const dir = fx('Renamed');
+      log(fs.existsSync(dir) && fs.readdirSync(dir).length === 2, 'Rename photos (copies)', fs.existsSync(dir) ? fs.readdirSync(dir).join(', ') : t);
+    });
+
+    // ------------------------------------------------------------------ Views
+    await step('views', async () => {
+      await click('Recent'); await sleep(800); await shot('40-recent');
+      const items = await driver.findElements(byText('Merge PDFs'));
+      await click('Home'); await sleep(800); await shot('41-home-after-work');
+      await click('Settings'); await sleep(500);
+      const add = await driver.findElement(By.css('input[placeholder="Add someone, e.g. Mom"]'));
+      await add.sendKeys('Mom', Key.ENTER); await sleep(500);
+      await shot('42-settings-dark');
+      await click('Light'); await sleep(600); await shot('43-settings-light');
+      await click('Home'); await sleep(600); await shot('44-home-light');
+      await click('PDF tools'); await click('Merge PDFs'); await drop(['Tax_2026.pdf', 'Lease.pdf']); await sleep(2500);
+      await shot('45-merge-light');
+      await click('Settings'); await click('Dark'); await sleep(300);
+      log(items.length > 0, 'Recent / Settings / family member / light theme');
+    });
+  } finally {
+    const logs = await driver.manage().logs().get('browser').catch(() => []);
+    const errors = logs.filter((l) => l.level && l.level.name === 'SEVERE');
+    if (errors.length) console.log('browser errors:\n' + errors.map((l) => l.message).join('\n'));
+    await driver.quit();
+    const passed = results.filter((r) => r[0]).length;
+    console.log(`\n${passed}/${results.length} passed`);
+    process.exitCode = passed === results.length ? 0 : 1;
+  }
+})();

@@ -10,5 +10,8 @@ pub mod photo;
 pub mod progress;
 pub mod ranges;
 
+#[cfg(test)]
+mod scenarios;
+
 pub use error::{Error, Result};
 pub use progress::Progress;

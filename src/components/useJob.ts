@@ -22,6 +22,7 @@ export function useJob() {
         outDir: currentOutDir(),
         profile: prefs.activeProfile,
         originalDirs: Object.fromEntries([...convertedFrom].map(([tmp, orig]) => [tmp, dirName(orig)])),
+        originals: Object.fromEntries(convertedFrom),
         ...params,
       },
     });

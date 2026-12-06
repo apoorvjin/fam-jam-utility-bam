@@ -5,15 +5,20 @@ import { ToolShell } from "../../components/ToolShell";
 import { Button, Field, NumberInput, Notice, PositionPicker, Section, TextInput, Toggle, type Position } from "../../components/ui";
 import { useJob } from "../../components/useJob";
 import { fileUrl, pickFiles } from "../../lib/api";
-import { makeItem, pdfInput, type FileItem } from "../../lib/files";
+import { kindOf, makeItem, pdfInput, type FileItem } from "../../lib/files";
 import { toolById } from "../registry";
 import { PagePreview, anchorStyle, ptToPx } from "./PagePreview";
 
 export default function Sign() {
   const tool = toolById("pdf.sign")!;
-  const files = useFiles(["pdf"], true);
-  const { job, run, cancel, reset } = useJob();
   const [sig, setSig] = useState<FileItem | null>(null);
+  // A dropped picture becomes the signature; dropped PDFs go to the list.
+  const files = useFiles(["pdf"], true, (paths) => {
+    const img = paths.find((p) => kindOf(p) === "image");
+    if (img) makeItem(img).then(setSig);
+    return paths.filter((p) => kindOf(p) !== "image");
+  });
+  const { job, run, cancel, reset } = useJob();
   const [width, setWidth] = useState<number | null>(45);
   const [position, setPosition] = useState<Position>("bottomRight");
   const [pages, setPages] = useState("");
@@ -46,7 +51,7 @@ export default function Sign() {
             ) : (
               <Button className="w-full" icon={<PenLine size={16} />} onClick={chooseSignature}>Choose signature picture</Button>
             )}
-            <div className="text-xs text-faint">Tip: sign on white paper, take a photo, and pick it here. The paper turns see-through.</div>
+            <div className="text-xs text-faint">Tip: sign on white paper, take a photo, and pick it here (or drop it on the window). The paper turns see-through.</div>
             <Toggle checked={removeWhite} onChange={setRemoveWhite} label="Make the paper see-through" />
           </Section>
           <Section title="Placement">

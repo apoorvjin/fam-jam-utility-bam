@@ -113,11 +113,15 @@ The sidebar, search and Home suggestions pick it up automatically.
 ### Tests
 
 ```bash
-cargo test --workspace          # engine tests: merge/split/compress/encrypt/stamp/resize/target-size/…
+cargo test --workspace          # 42 engine tests: every PDF and photo operation, passwords, EXIF, size limits, cancelling
+npm test                        # 14 interface tests: page ranges, sizes, units, presets, crop maths, tool suggestions
 npm run build                   # type-check and build the interface
+tests/e2e/run.sh                # 25 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
 ```
 
-Every push runs both, plus `clippy`, in GitHub Actions. Version 1.0 was also tested end to end on the real Linux app (WebDriver) for 15 tools and paths: merge, compress, PDF to images, organize, add and remove password, watermark, page numbers, photos to PDF, passport and exam photo resizing with KB limits, HEIC conversion, print sheet, removing location, and batch rename.
+The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all 19 tools, runs each one, and checks the files it writes. For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
+
+Every push runs all of them in GitHub Actions. See **[docs/FEATURES.md](docs/FEATURES.md)** for a screenshot of every tool before and after it runs.
 
 ## Known limits in 1.0
 

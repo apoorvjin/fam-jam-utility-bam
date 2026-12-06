@@ -29,3 +29,33 @@ jobs:
         run: cargo test --workspace
       - name: Lint
         run: cargo clippy --workspace -- -D warnings
+      - name: Interface tests
+        run: npm test
+
+  e2e:
+    # Drives the real app (WebKitGTK) through tauri-driver and checks every tool's output files.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux libraries and test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev \
+            webkit2gtk-driver xvfb libheif-examples python3-pil fonts-dejavu-core
+      - run: cargo install tauri-driver --locked
+      - run: npm ci
+      - name: Browser for making test PDFs
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: NODE_PATH=$PWD/node_modules tests/e2e/run.sh "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/screenshots

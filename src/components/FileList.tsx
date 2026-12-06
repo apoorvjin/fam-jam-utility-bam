@@ -13,7 +13,8 @@ import { Button, IconButton, TextInput } from "./ui";
 import { useDropTarget } from "./useJob";
 
 /** File state + adding/removing, shared by every tool. */
-export function useFiles(accept: FileKind[], multiple: boolean) {
+/** `divert` can claim some dropped files for another purpose; it returns the ones left for the list. */
+export function useFiles(accept: FileKind[], multiple: boolean, divert?: (paths: string[]) => string[]) {
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -32,7 +33,7 @@ export function useFiles(accept: FileKind[], multiple: boolean) {
   const replace = (item: FileItem) => setFiles((cur) => cur.map((f) => (f.id === item.id ? item : f)));
   const clear = () => setFiles([]);
 
-  useDropTarget((paths) => add(paths));
+  useDropTarget((paths) => add(divert ? divert(paths) : paths));
   // Files handed over from Home / the command palette.
   useEffect(() => {
     const incoming = useStore.getState().takeIncoming();

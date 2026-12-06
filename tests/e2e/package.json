@@ -1,0 +1,6 @@
+{
+  "name": "fam-jam-e2e",
+  "private": true,
+  "description": "End-to-end tests that drive the real desktop app through tauri-driver (Linux).",
+  "dependencies": { "selenium-webdriver": "^4.54.0" }
+}

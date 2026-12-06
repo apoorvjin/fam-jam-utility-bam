@@ -67,6 +67,15 @@ fn per_dir<T>(params: &Value, inputs: &[PathBuf], mut f: impl FnMut(&[PathBuf], 
     Ok(all)
 }
 
+/// The file the user actually picked: for a converted iPhone photo, the original HEIC.
+fn original(params: &Value, p: &Path) -> PathBuf {
+    params.get("originals").and_then(|m| m.get(p.to_string_lossy().as_ref())).and_then(Value::as_str).map(PathBuf::from).unwrap_or_else(|| p.to_path_buf())
+}
+
+fn originals(params: &Value, paths: &[PathBuf]) -> Vec<PathBuf> {
+    paths.iter().map(|p| original(params, p)).collect()
+}
+
 fn name(p: &Path) -> String {
     p.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
 }
@@ -272,11 +281,11 @@ pub fn run(tool: &str, params: &Value, progress: &Progress) -> Result<Outcome> {
             let summary = match results.as_slice() {
                 [one] => format!(
                     "Resized {} → {}×{} px, {} KB",
-                    name(&one.input), one.width, one.height, (one.size_bytes + 512) / 1024
+                    name(&original(params, &one.input)), one.width, one.height, (one.size_bytes + 512) / 1024
                 ),
                 many => format!("Resized {}", plural(many.len(), "photo", "photos")),
             };
-            Ok(Outcome { summary, before: sizes(&inputs), after: sizes(&outputs), outputs, details: serde_json::to_value(&results).unwrap_or_default() })
+            Ok(Outcome { summary, before: sizes(&originals(params, &inputs)), after: sizes(&outputs), outputs, details: serde_json::to_value(&results).unwrap_or_default() })
         }
         "photo.compress" | "photo.convert" | "photo.edit" | "photo.strip" => {
             let inputs = photo_inputs(params)?;
@@ -297,10 +306,10 @@ pub fn run(tool: &str, params: &Value, progress: &Progress) -> Result<Outcome> {
             };
             let outputs: Vec<PathBuf> = results.iter().map(|r| r.output.clone()).collect();
             let summary = match results.as_slice() {
-                [one] => format!("{verb} {} → {}", name(&one.input), name(&one.output)),
+                [one] => format!("{verb} {} → {}", name(&original(params, &one.input)), name(&one.output)),
                 many => format!("{verb} {}", plural(many.len(), "photo", "photos")),
             };
-            Ok(Outcome { summary, before: sizes(&inputs), after: sizes(&outputs), outputs, details: serde_json::to_value(&results).unwrap_or_default() })
+            Ok(Outcome { summary, before: sizes(&originals(params, &inputs)), after: sizes(&outputs), outputs, details: serde_json::to_value(&results).unwrap_or_default() })
         }
         "photo.printSheet" => {
             let input: PathBuf = get(params, "input")?;
