@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end test of the real desktop app on Linux.
-# Needs: xvfb, webkit2gtk-driver, libheif-examples, python3-pil, Playwright's Chromium (for fixture PDFs),
+# Needs: xvfb, webkit2gtk-driver, libheif-examples + libheif-plugin-x265, python3-pil, Playwright's Chromium (for fixture PDFs),
 #        and `cargo install tauri-driver --locked`.
 # Usage: tests/e2e/run.sh [screenshot-dir]   (default: docs/screenshots)
 set -euo pipefail
