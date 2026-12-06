@@ -176,6 +176,20 @@ Patterns like `Goa_2026_{n}`, ordered by date taken. Makes renamed copies or ren
 |---|---|
 | ![](screenshots/37-photo-rename.png) | ![](screenshots/37-photo-rename-done.png) |
 
+## Family calendar
+
+A month calendar sits in the left pane, and the full calendar opens from it. Imports and exports of `.ics` files always **update** rather than duplicate or overwrite.
+
+| Calendar with events (left pane shows the month and what's next) | Adding a yearly birthday |
+|---|---|
+| ![](screenshots/58-calendar-month.png) | ![](screenshots/51-calendar-new-event.png) |
+| **Importing a school calendar: 4 added** | **Importing its changed version: 1 added, 1 updated, 3 unchanged (with undo)** |
+| ![](screenshots/53-calendar-import.png) | ![](screenshots/54-calendar-import-update.png) |
+| **Exporting into an existing file: 7 added, 1 kept from the file** | **After deleting an event here: 1 removed from the file** |
+| ![](screenshots/55-calendar-export-update.png) | ![](screenshots/56-calendar-export-removed.png) |
+| **Home: Coming up** | **A day's events** |
+| ![](screenshots/57-home-coming-up.png) | ![](screenshots/52-calendar-day.png) |
+
 ## Recent, family members and themes
 
 | Recent (everything you've made) | Home after a day's work |

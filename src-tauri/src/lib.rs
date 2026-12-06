@@ -1,5 +1,6 @@
 //! Fam Jam Utility Bam — desktop shell.
 
+mod calendar;
 mod history;
 mod jobs;
 mod tools;
@@ -97,6 +98,12 @@ pub fn run() {
             history::clear_history,
             history::load_prefs,
             history::save_prefs,
+            calendar::cal_load,
+            calendar::cal_save,
+            calendar::cal_delete,
+            calendar::cal_import,
+            calendar::cal_undo_import,
+            calendar::cal_export,
             tools::pdf_info,
             tools::photo_info,
             tools::thumbnail,

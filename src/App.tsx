@@ -5,6 +5,7 @@ import { Welcome } from "./components/Welcome";
 import { onFileDrop } from "./lib/api";
 import { useStore } from "./lib/store";
 import { TOOL_COMPONENTS } from "./tools";
+import CalendarView from "./views/Calendar";
 import Category from "./views/Category";
 import Home from "./views/Home";
 import Recent from "./views/Recent";
@@ -50,6 +51,7 @@ export default function App() {
         {view.name === "home" && <Home />}
         {view.name === "recent" && <Recent />}
         {view.name === "settings" && <Settings />}
+        {view.name === "calendar" && <CalendarView key={view.key} date={view.date} />}
         {view.name === "category" && <Category category={view.category} />}
         {view.name === "tool" && ToolView && <ToolView key={view.key} presetId={view.presetId} />}
       </main>

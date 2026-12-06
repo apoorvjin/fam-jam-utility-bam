@@ -493,7 +493,7 @@ mod tests {
         let sheet = image::open(&r.output).unwrap();
         assert!(sheet.width() == 1200 || sheet.width() == 1800);
 
-        let cleaned = strip_metadata(&[p.clone()], None, &Progress::none()).unwrap();
+        let cleaned = strip_metadata(std::slice::from_ref(&p), None, &Progress::none()).unwrap();
         let back = image::open(&cleaned[0].output).unwrap();
         assert_eq!(back.dimensions(), (800, 1000));
     }
@@ -503,11 +503,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("a.png");
         photo(600, 400).save(&p).unwrap();
-        let c = convert(&[p.clone()], &ConvertOptions { format: OutFormat::Jpeg, quality: 85, background: "#fff".into() }, None, &Progress::none()).unwrap();
+        let c = convert(std::slice::from_ref(&p), &ConvertOptions { format: OutFormat::Jpeg, quality: 85, background: "#fff".into() }, None, &Progress::none()).unwrap();
         assert!(c[0].output.extension().unwrap() == "jpg");
         let z = compress(&[c[0].output.clone()], &PhotoCompressOptions { quality: 60, max_side: Some(300), target_kb: None }, None, &Progress::none()).unwrap();
         assert_eq!(image::open(&z[0].output).unwrap().dimensions(), (300, 200));
-        let e = edit(&[p.clone()], &EditOptions { rotate: 90, flip_horizontal: true, flip_vertical: false, crop: None, format: OutFormat::Same, quality: 90 }, None, &Progress::none()).unwrap();
+        let e = edit(std::slice::from_ref(&p), &EditOptions { rotate: 90, flip_horizontal: true, flip_vertical: false, crop: None, format: OutFormat::Same, quality: 90 }, None, &Progress::none()).unwrap();
         assert_eq!(image::open(&e[0].output).unwrap().dimensions(), (400, 600));
 
         let out = dir.path().join("renamed");

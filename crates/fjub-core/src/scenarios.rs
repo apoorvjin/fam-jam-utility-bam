@@ -414,8 +414,8 @@ fn batch_resize_keeps_format_and_never_overwrites() {
     photo(400, 300).save(&a).unwrap();
     let mut o = resize_opts(200.0, 0.0, Unit::Px, FitMode::Fill);
     o.format = OutFormat::Same;
-    let r1 = resize_files(&[a.clone()], &o, None, &p()).unwrap();
-    let r2 = resize_files(&[a.clone()], &o, None, &p()).unwrap();
+    let r1 = resize_files(std::slice::from_ref(&a), &o, None, &p()).unwrap();
+    let r2 = resize_files(std::slice::from_ref(&a), &o, None, &p()).unwrap();
     assert_eq!(r1[0].output.file_name().unwrap(), "a (200x150).png");
     assert_eq!(r2[0].output.file_name().unwrap(), "a (200x150 2).png");
     assert!(a.exists());
@@ -426,10 +426,10 @@ fn convert_formats_and_transparency() {
     let d = tempfile::tempdir().unwrap();
     let logo = d.path().join("logo.png");
     image::RgbaImage::from_pixel(40, 40, image::Rgba([0, 0, 0, 0])).save(&logo).unwrap();
-    let r = convert(&[logo.clone()], &ConvertOptions { format: OutFormat::Jpeg, quality: 90, background: "#ffffff".into() }, None, &p()).unwrap();
+    let r = convert(std::slice::from_ref(&logo), &ConvertOptions { format: OutFormat::Jpeg, quality: 90, background: "#ffffff".into() }, None, &p()).unwrap();
     let jpg = image::open(&r[0].output).unwrap().to_rgb8();
     assert!(jpg.get_pixel(5, 5).0.iter().all(|&c| c > 240), "transparent → white");
-    let r = convert(&[logo.clone()], &ConvertOptions { format: OutFormat::Webp, quality: 90, background: "#fff".into() }, None, &p()).unwrap();
+    let r = convert(std::slice::from_ref(&logo), &ConvertOptions { format: OutFormat::Webp, quality: 90, background: "#fff".into() }, None, &p()).unwrap();
     assert_eq!(image::open(&r[0].output).unwrap().dimensions(), (40, 40));
 
     // Compressing a transparent PNG keeps it a PNG.

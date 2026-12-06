@@ -35,3 +35,20 @@ img.resize((1600,1200)).save(FX+"/scan_page.png")
 img.resize((1512, 1134)).save(FX+"/heic_src.png")
 subprocess.run(["heif-enc", "-q", "60", "-o", FX+"/IMG_0003.HEIC", FX+"/heic_src.png"], check=True, stdout=subprocess.DEVNULL)
 os.remove(FX+"/heic_src.png")
+
+# ---- calendar files (dates relative to today so they show in the current month)
+from datetime import date, timedelta
+T = date.today()
+def d(n): return (T + timedelta(days=n)).strftime("%Y%m%d")
+def ics(events, name):
+    return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//School//EN\r\nX-WR-CALNAME:%s\r\n%sEND:VCALENDAR\r\n" % (name, "".join(events))
+WINTER = "BEGIN:VEVENT\r\nUID:winter@school\r\nDTSTART;VALUE=DATE:%s\r\nDTEND;VALUE=DATE:%s\r\nSUMMARY:Winter break\r\nLAST-MODIFIED:20260101T000000Z\r\nEND:VEVENT\r\n" % (d(1), d(4))
+def ptm(day, mod): return ("BEGIN:VEVENT\r\nUID:ptm@school\r\nDTSTART;TZID=Europe/London:%sT090000\r\nDTEND;TZID=Europe/London:%sT103000\r\n"
+    "SUMMARY:Parent\\, teacher meeting\r\nLOCATION:Room 4\r\nLAST-MODIFIED:%s\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT30M\r\nEND:VALARM\r\nEND:VEVENT\r\n") % (d(day), d(day), mod)
+SWIM = "BEGIN:VEVENT\r\nUID:swim@club\r\nDTSTART:%sT170000Z\r\nDTEND:%sT180000Z\r\nRRULE:FREQ=WEEKLY\r\nEXDATE:%sT170000Z\r\nSUMMARY:Swimming\r\nLAST-MODIFIED:20260101T000000Z\r\nEND:VEVENT\r\n" % (d(-13), d(-13), d(8))
+SPORTS = "BEGIN:VEVENT\r\nUID:sports@school\r\nDTSTART;VALUE=DATE:%s\r\nSUMMARY:Sports day\r\nLAST-MODIFIED:20260101T000000Z\r\nEND:VEVENT\r\n" % d(9)
+SCIENCE = "BEGIN:VEVENT\r\nUID:science@school\r\nDTSTART;VALUE=DATE:%s\r\nSUMMARY:Science fair\r\nEND:VEVENT\r\n" % d(11)
+open(FX+"/school.ics", "w", newline="").write(ics([WINTER, ptm(4, "20260101T000000Z"), SWIM, SPORTS], "School"))
+open(FX+"/school_v2.ics", "w", newline="").write(ics([WINTER, ptm(5, "20300101T000000Z"), SWIM, SPORTS, SCIENCE], "School"))
+PHONE = "BEGIN:VEVENT\r\nUID:phone-1\r\nDTSTART:%sT190000Z\r\nDTEND:%sT200000Z\r\nSUMMARY:Book club (added on phone)\r\nEND:VEVENT\r\n" % (d(7), d(7))
+open(FX+"/Family.ics", "w", newline="").write(ics([PHONE], "Family"))

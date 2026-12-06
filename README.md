@@ -40,6 +40,14 @@ It works on Windows, macOS and Linux, and everything happens **on your own compu
 | Remove location | Remove GPS location and other hidden details. JPG and PNG lose no quality |
 | Rename photos | Batch rename with patterns like `Goa_2026_{n}` or `{date}_{n}`, in the order the photos were taken |
 
+**Family calendar**
+
+- **Calendar in the left pane:** a month view with coloured dots for each person's events, plus the next thing coming up. Click a day to open the full calendar.
+- **Full calendar:** a month grid, a list of each day's events and an event editor (all-day or timed, repeating, who it's for, where, notes). Filter by family member. Home shows what's coming up.
+- **Import (.ics) works as an update:** events from Google, Apple or Outlook calendars or school calendars are matched by their calendar ID. Matching events are updated, new ones are added, and nothing is duplicated. Importing the same file again changes nothing. Your own newer edits are kept, events you deleted stay deleted, and you can undo the last import.
+- **Export (.ics) works as an update too:** exporting to an existing file merges into it. Changed events are updated, deleted ones are removed, new ones are added, and events added to the file by another app are kept. A second export of an unchanged calendar leaves the file byte-for-byte the same. You can also export just one person's events.
+- Every import and export shows what changed (added / updated / unchanged / removed) and is logged in Recent. Reminders, attendees and other details in imported calendars are kept when exporting.
+
 **For the family**
 
 - **Family profiles:** each person has their own favourites, photo presets and list of recent jobs. No passwords needed.
@@ -113,13 +121,13 @@ The sidebar, search and Home suggestions pick it up automatically.
 ### Tests
 
 ```bash
-cargo test --workspace          # 42 engine tests: every PDF and photo operation, passwords, EXIF, size limits, cancelling
-npm test                        # 14 interface tests: page ranges, sizes, units, presets, crop maths, tool suggestions
+cargo test --workspace          # 55 engine tests: PDF and photo operations, calendar import/export merging, time zones
+npm test                        # 26 interface tests: page ranges, sizes, presets, crop maths, calendar dates and repeat rules
 npm run build                   # type-check and build the interface
-tests/e2e/run.sh                # 25 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
+tests/e2e/run.sh                # 32 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
 ```
 
-The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all 19 tools, runs each one, and checks the files it writes. For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
+The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all 19 tools, runs each one, and checks the files it writes. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
 
 Every push runs all of them in GitHub Actions. See **[docs/FEATURES.md](docs/FEATURES.md)** for a screenshot of every tool before and after it runs.
 

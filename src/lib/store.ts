@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { call, on, revealPath, type DoneEvent, type HistoryEntry, type Outcome, type ProgressEvent } from "./api";
 import type { ResizeSettings } from "./presets";
+import { calApi, type CalEvent } from "./calendar";
 
 export type Profile = { id: string; name: string; emoji: string; color: string };
 export type CustomPreset = { id: string; profileId: string; name: string; settings: ResizeSettings };
@@ -19,6 +20,9 @@ export type Prefs = {
   customPresets: CustomPreset[];
   onboarded: boolean;
   recentFilter: "me" | "all";
+  /** Last calendar file imported / exported, for one-click "update again". */
+  calImport: { path: string; member: string | null } | null;
+  calExport: { path: string; member: string | null } | null;
 };
 
 export const PROFILE_COLORS = ["#ff7a59", "#4dabf7", "#3ecf8e", "#b197fc", "#f5b942", "#ff6b9a"];
@@ -37,6 +41,8 @@ const defaultPrefs: Prefs = {
   customPresets: [],
   onboarded: false,
   recentFilter: "all",
+  calImport: null,
+  calExport: null,
 };
 
 export type View =
@@ -44,7 +50,8 @@ export type View =
   | { name: "recent" }
   | { name: "category"; category: "pdf" | "photo" }
   | { name: "tool"; tool: string; presetId?: string; key: number }
-  | { name: "settings" };
+  | { name: "settings" }
+  | { name: "calendar"; date?: string; key?: number };
 
 export type JobState =
   | { status: "running"; fraction: number; message: string }
@@ -62,6 +69,10 @@ type Store = {
   jobs: Record<number, JobState>;
   paletteOpen: boolean;
   dragging: boolean;
+  /** Family calendar events. */
+  events: CalEvent[];
+  setEvents: (events: CalEvent[]) => void;
+  openCalendar: (date?: string, files?: string[]) => void;
   setDragging: (v: boolean) => void;
   init: () => Promise<void>;
   setView: (v: View) => void;
@@ -86,6 +97,15 @@ export const useStore = create<Store>((set, get) => ({
   jobs: {},
   paletteOpen: false,
   dragging: false,
+  events: [],
+  setEvents: (events) => set({ events }),
+  openCalendar: (date, files) =>
+    set((s) => ({
+      // Stay on the same page (keeping its panels) unless files are handed over.
+      view: { name: "calendar", date, key: s.view.name === "calendar" && !files?.length ? s.view.key : toolKey++ },
+      incoming: files ?? [],
+      paletteOpen: false,
+    })),
   setDragging: (dragging) => set({ dragging }),
 
   init: async () => {
@@ -97,6 +117,7 @@ export const useStore = create<Store>((set, get) => ({
     if (!prefs.profiles.some((p) => p.id === prefs.activeProfile)) prefs.activeProfile = prefs.profiles[0].id;
     set({ prefs, ready: true });
     await get().refreshHistory();
+    calApi.load().then((events) => set({ events })).catch(() => {});
     on<ProgressEvent>("job://progress", (e) =>
       set((s) => ({ jobs: { ...s.jobs, [e.id]: { status: "running", fraction: e.fraction, message: e.message } } })),
     );

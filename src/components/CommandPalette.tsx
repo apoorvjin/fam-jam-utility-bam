@@ -1,5 +1,5 @@
 import { Command } from "cmdk";
-import { Clock, Home, Moon, Settings, Star, Sun } from "lucide-react";
+import { CalendarDays, Clock, Home, Moon, Settings, Star, Sun } from "lucide-react";
 import { useEffect } from "react";
 import { PHOTO_PRESETS } from "../lib/presets";
 import { useStore } from "../lib/store";
@@ -10,6 +10,7 @@ export function CommandPalette() {
   const setOpen = useStore((s) => s.setPalette);
   const openTool = useStore((s) => s.openTool);
   const setView = useStore((s) => s.setView);
+  const openCalendar = useStore((s) => s.openCalendar);
   const prefs = useStore((s) => s.prefs);
   const update = useStore((s) => s.updatePrefs);
   const favs = prefs.favorites[prefs.activeProfile] ?? [];
@@ -68,6 +69,7 @@ export function CommandPalette() {
             </Command.Group>
             <Command.Group heading="Go to">
               <Command.Item value="home today start" onSelect={go(() => setView({ name: "home" }))} className={itemCls}><Home size={16} /> Home</Command.Item>
+              <Command.Item value="calendar events birthdays school dates import export ics google apple outlook" onSelect={go(() => openCalendar())} className={itemCls}><CalendarDays size={16} /> Calendar</Command.Item>
               <Command.Item value="recent history files made" onSelect={go(() => setView({ name: "recent" }))} className={itemCls}><Clock size={16} /> Recent</Command.Item>
               <Command.Item value="settings preferences family output folder" onSelect={go(() => setView({ name: "settings" }))} className={itemCls}><Settings size={16} /> Settings</Command.Item>
               <Command.Item value="theme dark light mode switch" onSelect={go(() => update({ theme: prefs.theme === "light" ? "dark" : "light" }))} className={itemCls}>

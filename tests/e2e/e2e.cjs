@@ -47,7 +47,9 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       if (fs.existsSync(fx(f))) { clearInterval(iv); res(true); } else if (Date.now() - t0 > ms) { clearInterval(iv); res(false); }
     }, 200);
   });
+  const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null; // e.g. ONLY=calendar
   const step = async (name, fn) => {
+    if (only && name !== 'welcome' && !only.test(name)) return;
     try { await fn(); } catch (e) { log(false, name, String(e).split('\n')[0]); await shot(`err-${name.replace(/\W+/g, '-')}`).catch(() => {}); }
   };
 
@@ -279,6 +281,107 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       await shot('37-photo-rename-done');
       const dir = fx('Renamed');
       log(fs.existsSync(dir) && fs.readdirSync(dir).length === 2, 'Rename photos (copies)', fs.existsSync(dir) ? fs.readdirSync(dir).join(', ') : t);
+    });
+
+
+    // ------------------------------------------------------------------ Calendar
+    // innerText, not getText: WebKit's getText skips text that is truncated with an ellipsis.
+    const textOf = async (el) => (await driver.executeScript('return arguments[0].innerText', el)).replace(/\n+/g, ' | ');
+    const asideText = async () => textOf(await driver.findElement(By.xpath('(//aside)[last()]')));
+    const waitAside = async (text, ms = 15000) => {
+      await driver.wait(async () => (await asideText()).includes(text), ms);
+      await sleep(400);
+      return asideText();
+    };
+    const chooseOption = async (label) => {
+      const opt = await driver.findElement(By.xpath(`(//aside)[last()]//option[normalize-space(.)=${JSON.stringify(label)}]`));
+      await opt.click();
+      await sleep(200);
+    };
+    const ics = (f) => fs.readFileSync(fx(f), 'utf8');
+
+    await step('calendar add events', async () => {
+      await click('Calendar');
+      await sleep(800);
+      await shot('50-calendar-empty');
+      await click('Add event');
+      await (await driver.findElement(By.css('input[aria-label="Title"]'))).sendKeys("Riya's birthday 🎂");
+      await chooseOption('Every year (birthdays)');
+      await shot('51-calendar-new-event');
+      await click('Add to calendar');
+      await sleep(600);
+      await click('Add event');
+      await (await driver.findElement(By.css('input[aria-label="Title"]'))).sendKeys('Dentist');
+      await click('All day', 'label');
+      const times = await driver.findElements(By.css('input[aria-label="Start time"], input[aria-label="End time"]'));
+      await driver.executeScript(`
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        set.call(arguments[0], '16:30'); arguments[0].dispatchEvent(new Event('input', {bubbles: true}));
+        set.call(arguments[1], '17:15'); arguments[1].dispatchEvent(new Event('input', {bubbles: true}));`, times[0], times[1]);
+      await chooseOption('Priya');
+      await (await driver.findElement(By.css('input[aria-label="Location"]'))).sendKeys('Smile Dental, MG Road');
+      await click('Add to calendar');
+      await sleep(800);
+      const t = await asideText();
+      await shot('52-calendar-day');
+      log(t.includes("Riya's birthday") && t.includes('Dentist') && t.includes('Priya'), 'Calendar: add a yearly birthday and a timed event', t);
+    });
+
+    await step('calendar import', async () => {
+      await drop(['school.ics']);
+      let t = await waitAside('Imported school.ics');
+      await shot('53-calendar-import');
+      const first = t.includes('4 added');
+      await drop(['school.ics']);
+      t = await waitAside('already up to date');
+      const again = t.includes('4 unchanged');
+      await drop(['school_v2.ics']);
+      t = await waitAside('Imported school_v2.ics');
+      await shot('54-calendar-import-update');
+      const update = t.includes('1 added') && t.includes('1 updated') && t.includes('3 unchanged');
+      log(first && again && update, 'Calendar: import adds, re-import changes nothing, changed file updates', t);
+      await click('Undo this import');
+      await sleep(600);
+      await drop(['school_v2.ics']);
+      t = await waitAside('Imported school_v2.ics');
+      log(t.includes('1 added') && t.includes('1 updated'), 'Calendar: undo import, then import again', t);
+    });
+
+    await step('calendar export', async () => {
+      await click('Export');
+      await sleep(400);
+      await drop(['Family.ics']); // update an existing file that has an event from another app
+      let t = await waitAside('Updated Family.ics');
+      await shot('55-calendar-export-update');
+      let file = ics('Family.ics');
+      const ok1 = file.includes('Book club (added on phone)') && file.includes("SUMMARY:Riya's birthday") && file.includes('RRULE:FREQ=YEARLY\r\n')
+        && file.includes('SUMMARY:Parent\\, teacher meeting') && file.includes('TRIGGER:-PT30M') && (file.match(/BEGIN:VEVENT/g) || []).length === 8;
+      log(ok1, 'Calendar: export updates an existing file and keeps its other events', t);
+
+      await click('Update Family.ics');
+      t = await waitAside('already up to date');
+      log(t.includes('Family.ics is already up to date') && ics('Family.ics') === file, 'Calendar: exporting again changes nothing', t);
+
+      // Delete "Winter break" here, then update the file: it is removed there too.
+      await click('Winter break', 'span');
+      await click('Delete event');
+      await click('Delete', 'button');
+      await sleep(600);
+      await click('Export');
+      await click('Update Family.ics');
+      t = await waitAside('Updated Family.ics');
+      file = ics('Family.ics');
+      log(t.includes('1 removed') && !file.includes('Winter break') && file.includes('Book club'), 'Calendar: deleted event is removed from the file on update', t);
+      await shot('56-calendar-export-removed');
+    });
+
+    await step('calendar views', async () => {
+      await click('Home'); await sleep(800);
+      await shot('57-home-coming-up');
+      const home = await textOf(await driver.findElement(By.css('body')));
+      await click('Calendar'); await sleep(600);
+      await shot('58-calendar-month');
+      log(home.includes('Coming up') && home.includes('Dentist'), 'Calendar: Home shows what is coming up', home.slice(home.indexOf('Coming up'), home.indexOf('Coming up') + 200));
     });
 
     // ------------------------------------------------------------------ Views

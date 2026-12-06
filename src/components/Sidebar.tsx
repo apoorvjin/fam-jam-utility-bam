@@ -1,9 +1,10 @@
 import clsx from "clsx";
-import { ChevronDown, Clock, FileText, Image, Plus, Search, Settings, Star, Sun } from "lucide-react";
+import { CalendarDays, ChevronDown, Clock, FileText, Image, Plus, Search, Settings, Star, Sun } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PHOTO_PRESETS } from "../lib/presets";
 import { useActiveProfile, useStore } from "../lib/store";
 import { toolById } from "../tools/registry";
+import { MiniCalendar } from "./MiniCalendar";
 
 function Item({ icon, label, active, onClick, trailing }: { icon: ReactNode; label: string; active?: boolean; onClick: () => void; trailing?: ReactNode }) {
   return (
@@ -40,6 +41,7 @@ export function Sidebar() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   const openTool = useStore((s) => s.openTool);
+  const openCalendar = useStore((s) => s.openCalendar);
   const prefs = useStore((s) => s.prefs);
   const updatePrefs = useStore((s) => s.updatePrefs);
   const setPalette = useStore((s) => s.setPalette);
@@ -76,7 +78,12 @@ export function Sidebar() {
           <Item icon={<Clock size={17} />} label="Recent" active={is("recent")} onClick={() => setView({ name: "recent" })} />
           <Item icon={<FileText size={17} />} label="PDF tools" active={is("category", (v) => v.category === "pdf") || (view.name === "tool" && view.tool.startsWith("pdf."))} onClick={() => setView({ name: "category", category: "pdf" })} />
           <Item icon={<Image size={17} />} label="Photo tools" active={is("category", (v) => v.category === "photo") || (view.name === "tool" && view.tool.startsWith("photo."))} onClick={() => setView({ name: "category", category: "photo" })} />
+          <Item icon={<CalendarDays size={17} />} label="Calendar" active={is("calendar")} onClick={() => openCalendar()} />
         </div>
+
+        <Group title="Calendar">
+          <MiniCalendar />
+        </Group>
 
         <Group title="Favourites">
           {favorites.length === 0 && <div className="px-3 py-1 text-xs text-faint">Star a tool to pin it here.</div>}

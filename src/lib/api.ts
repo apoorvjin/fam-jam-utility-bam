@@ -159,7 +159,7 @@ export async function writeFileBytes(path: string, bytes: Uint8Array): Promise<s
 }
 
 // ----------------------------------------------------------------- dialogs & OS
-export async function pickFiles(kind: "pdf" | "image" | "any", multiple = true): Promise<string[]> {
+export async function pickFiles(kind: "pdf" | "image" | "calendar" | "any", multiple = true): Promise<string[]> {
   if (!isDesktop) return [];
   const { open } = await import("@tauri-apps/plugin-dialog");
   const filters =
@@ -167,10 +167,19 @@ export async function pickFiles(kind: "pdf" | "image" | "any", multiple = true):
       ? [{ name: "PDF documents", extensions: ["pdf", "PDF"] }]
       : kind === "image"
         ? [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "tif", "tiff", "gif", "JPG", "JPEG", "PNG", "HEIC"] }]
-        : undefined;
+        : kind === "calendar"
+          ? [{ name: "Calendar files", extensions: ["ics", "ICS", "ical", "icalendar"] }]
+          : undefined;
   const res = await open({ multiple, directory: false, filters });
   if (!res) return [];
   return Array.isArray(res) ? res : [res];
+}
+
+/** "Save as" dialog. Returns the chosen path or null. */
+export async function pickSavePath(defaultName: string, filter: { name: string; extensions: string[] }): Promise<string | null> {
+  if (!isDesktop) return `/Users/you/Documents/${defaultName}`;
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  return (await save({ defaultPath: defaultName, filters: [filter] })) ?? null;
 }
 
 export async function pickFolder(): Promise<string | null> {

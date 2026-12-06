@@ -1,6 +1,8 @@
-import { FileText, Image as ImageIcon, Upload, X } from "lucide-react";
+import { CalendarDays, FileText, Image as ImageIcon, Upload, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { HistoryList } from "../components/HistoryList";
+import { memberColor, upcoming } from "../components/MiniCalendar";
+import { formatDay, isIcs, todayStr, whenText } from "../lib/calendar";
 import { ToolCard } from "../components/ToolCard";
 import { Button, Tag } from "../components/ui";
 import { useDropTarget } from "../components/useJob";
@@ -16,7 +18,17 @@ export default function Home() {
   const prefs = useStore((s) => s.prefs);
   const dragging = useStore((s) => s.dragging);
   const [dropped, setDropped] = useState<string[]>([]);
-  useDropTarget((paths) => setDropped(paths));
+  const events = useStore((s) => s.events);
+  const openCalendar = useStore((s) => s.openCalendar);
+  const today_ = todayStr();
+  const soon = useMemo(() => upcoming(events, today_, 21, 4), [events, today_]);
+  // Calendar files go straight into the calendar (as an update); everything else gets suggestions.
+  const receive = (paths: string[]) => {
+    const ics = paths.filter(isIcs);
+    if (ics.length) openCalendar(undefined, ics);
+    else setDropped(paths);
+  };
+  useDropTarget(receive);
 
   const mine = history.filter((h) => h.profile === profile.id);
   const today = new Date();
@@ -76,13 +88,42 @@ export default function Home() {
           <Chip color="var(--ok)">{bytes(savedWeek)} this week</Chip>
         </div>
 
+        {/* Coming up (family calendar) */}
+        <div className="mt-4 rounded-2xl border border-line bg-panel px-5 py-4">
+          <div className="flex items-center gap-2">
+            <CalendarDays size={16} className="text-accent" />
+            <h2 className="flex-1 text-[14px] font-semibold">Coming up</h2>
+            <button className="text-xs text-muted hover:text-text" onClick={() => openCalendar()}>
+              Open calendar
+            </button>
+          </div>
+          {soon.length === 0 ? (
+            <div className="mt-2 text-sm text-muted">
+              Nothing in the next three weeks. Add birthdays and school dates in the <button className="text-accent hover:underline" onClick={() => openCalendar()}>calendar</button>, or drop an .ics file here to import one.
+            </div>
+          ) : (
+            <ul className="mt-2 grid gap-x-6 gap-y-1 md:grid-cols-2">
+              {soon.map((o) => (
+                <li key={o.event.uid + o.instance}>
+                  <button onClick={() => openCalendar(o.firstDay < today_ ? today_ : o.firstDay)} className="flex w-full items-center gap-2.5 rounded-lg py-1 text-left text-sm hover:text-accent">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: memberColor(o.event.member, prefs.profiles) }} />
+                    <span className="w-24 shrink-0 text-xs font-semibold text-accent">{o.firstDay <= today_ ? "Today" : formatDay(o.firstDay, { weekday: "short", day: "numeric", month: "short" })}</span>
+                    <span className="min-w-0 flex-1 truncate">{o.event.title || "(no title)"}</span>
+                    <span className="shrink-0 text-xs text-faint">{whenText(o)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         {/* Drop area */}
         <div className="mt-6">
           {dropped.length === 0 ? (
             <button
               onClick={async () => {
                 const p = await pickFiles("any", true);
-                if (p.length) setDropped(p);
+                if (p.length) receive(p);
               }}
               className={`flex w-full items-center gap-5 rounded-2xl border-2 border-dashed px-6 py-7 text-left transition-colors ${dragging ? "border-accent bg-accent-soft" : "border-line-strong hover:border-accent"}`}
             >
@@ -90,7 +131,7 @@ export default function Home() {
                 <Upload size={26} />
               </div>
               <div>
-                <div className="text-[16px] font-semibold">Drop any PDFs or photos here</div>
+                <div className="text-[16px] font-semibold">Drop any PDFs, photos or calendar files here</div>
                 <div className="mt-0.5 text-sm text-muted">We’ll suggest what you can do with them — or pick a tool below.</div>
               </div>
             </button>
