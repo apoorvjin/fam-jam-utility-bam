@@ -1,1 +1,129 @@
-# fam-jam-utility-bam
+# Fam Jam Utility Bam
+
+A private desktop toolbox for everyday PDF and photo jobs, made for a person or a family.
+It works on Windows, macOS and Linux, and everything happens **on your own computer**: no uploads, no account, no subscription.
+
+<p align="center"><img src="docs/screenshot-home.png" width="820" alt="Home screen"></p>
+<p align="center">
+  <img src="docs/screenshot-passport.png" width="405" alt="Passport photo resize with crop box">
+  <img src="docs/screenshot-organize.png" width="405" alt="Organize PDF pages">
+</p>
+
+## What it can do (version 1.0)
+
+**PDF tools**
+
+| Tool | What it does |
+|---|---|
+| Merge PDFs | Join PDFs in any order. You can use only some pages of each file and add a bookmark for each file |
+| Split PDF | Split by page ranges, every N pages or one file per page, or pick out certain pages |
+| Compress PDF | Three levels (Light / Email & uploads / Smallest), a target size (“under 1 MB”) and a black & white option |
+| PDF to images | Save pages as JPG or PNG at screen, good or print sharpness |
+| Photos to PDF | Turn photos or phone scans into one PDF (A4, Letter or the photo's own size, with margins) |
+| Organize pages | See every page and drag to re-order, rotate, duplicate or delete |
+| Rotate PDF | Turn all pages or chosen pages |
+| Add / remove password | Lock with AES-256 encryption, choosing whether people can print or copy; remove a password you know |
+| Watermark | Text such as “CONFIDENTIAL” with your choice of size, colour, see-through level, angle and position, with a live preview |
+| Page numbers | Styles like “Page 1 of 10”, six positions, any starting number, option to skip the cover page |
+| Sign PDF | Place a photo of your signature; the paper around it becomes see-through |
+
+**Photo tools**
+
+| Tool | What it does |
+|---|---|
+| Resize photo | Any size in **px, mm, cm or inches** at any dpi, with drag-to-crop. Choose crop / add bars / keep shape / stretch. Can **limit the file size** (e.g. 20–50 KB for exam forms) |
+| Ready-made sizes | Passport 35×45 mm, US 2×2 in, exam photo, signature, Instagram, Story, profile picture, YouTube, wallpapers, prints. Save your own presets too |
+| Passport photo sheet | Fill 4×6 in, 5×7 in, A4 or Letter paper with passport photos and cutting lines, ready to print |
+| Compress photos | Set a quality or a target KB, and optionally shrink very large photos |
+| Convert photos | iPhone **HEIC**, PNG, WebP and JPG |
+| Crop & rotate | Rotate, mirror, flip, and crop freely or to a fixed shape |
+| Remove location | Remove GPS location and other hidden details. JPG and PNG lose no quality |
+| Rename photos | Batch rename with patterns like `Goa_2026_{n}` or `{date}_{n}`, in the order the photos were taken |
+
+**For the family**
+
+- **Family profiles:** each person has their own favourites, photo presets and list of recent jobs. No passwords needed.
+- **Home screen:** a weekly activity strip, a summary of today's jobs and space saved, and a drop area that suggests tools for whatever you drop.
+- **Search (Ctrl/⌘ K):** type “merge”, “passport” or “50 kb” to jump straight to a tool or preset.
+- **Originals are never changed:** results are saved as new files, such as `Tax (merged).pdf`, either next to the original or in one folder you choose.
+- **Recent:** a list of everything you made, with buttons to open the file or show it in its folder.
+- **Settings:** dark, light or match-computer theme, plus a larger-text mode.
+
+## Installing
+
+### Option A: let GitHub build the installers (recommended)
+
+1. On GitHub, open the repository → **Actions** → **Build installers** → **Run workflow**.
+2. Wait about 15–20 minutes. A **draft release** appears under **Releases** with:
+   - Windows: `.msi` and `-setup.exe`
+   - macOS: `.dmg` for Apple Silicon (`aarch64`) and Intel (`x64`)
+   - Linux: `.deb` and `.AppImage`
+3. Download the right file for each computer and install it.
+
+To publish a versioned release instead, push a tag: `git tag v1.0.0 && git push origin v1.0.0`.
+
+### Security warnings on first launch
+
+The installers are not code-signed, which costs money. The app works fine, but each computer asks once:
+
+- **Windows:** “Windows protected your PC” → click **More info** → **Run anyway**.
+- **macOS:** open the app, then go to **System Settings → Privacy & Security** → **Open Anyway**.
+  If macOS says the app “is damaged”, run `xattr -cr "/Applications/Fam Jam Utility Bam.app"` in Terminal once.
+
+To remove these warnings later, add an Apple Developer ID ($99/year) or a Windows signing certificate to the release workflow. See [Tauri's signing guide](https://v2.tauri.app/distribute/sign/).
+
+### Option B: build on your own computer
+
+You need [Node.js 22+](https://nodejs.org) and [Rust](https://rustup.rs). On Linux you also need the WebKitGTK libraries; see [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+npm install
+npm run app:dev      # run the app in development mode
+npm run app:build    # build an installer for this computer → target/release/bundle/
+```
+
+## How it's built
+
+```
+fam-jam-utility-bam/
+├─ crates/fjub-core/     Processing engine in Rust: PDF (lopdf) and photos (image + fast_image_resize).
+│                        No UI, unit-tested on its own.
+├─ src-tauri/            Desktop app (Tauri 2): background jobs with progress and cancel,
+│                        recent list and settings stored as JSON in the app data folder.
+└─ src/                  Interface (React + TypeScript + Tailwind)
+   ├─ tools/registry.ts  One entry per tool; feeds the sidebar, search, Home suggestions and favourites
+   ├─ tools/pdf/*        One screen per PDF tool
+   ├─ tools/photo/*      One screen per photo tool
+   ├─ components/        File list, drop zone, crop box, tool layout, search…
+   └─ lib/               Backend calls, presets, settings store, pdf.js previews
+```
+
+- **Previews and PDF → image** use [pdf.js](https://mozilla.github.io/pdf.js/) inside the app window.
+- **iPhone HEIC** photos are decoded inside the app (libheif compiled to WebAssembly), so it works the same on every computer.
+- Every tool writes to a temporary file and renames it at the end, so you never get a half-written file.
+
+### Adding a new tool
+
+1. Add the processing function to `crates/fjub-core` (with a test).
+2. Add a branch for it in `src-tauri/src/tools.rs` → `run()`.
+3. Add an entry to `src/tools/registry.ts` and a screen in `src/tools/<category>/`, then register it in `src/tools/index.tsx`.
+
+The sidebar, search and Home suggestions pick it up automatically.
+
+### Tests
+
+```bash
+cargo test --workspace          # engine tests: merge/split/compress/encrypt/stamp/resize/target-size/…
+npm run build                   # type-check and build the interface
+```
+
+Every push runs both, plus `clippy`, in GitHub Actions. Version 1.0 was also tested end to end on the real Linux app (WebDriver) for 15 tools and paths: merge, compress, PDF to images, organize, add and remove password, watermark, page numbers, photos to PDF, passport and exam photo resizing with KB limits, HEIC conversion, print sheet, removing location, and batch rename.
+
+## Known limits in 1.0
+
+- Watermark and page-number text uses the built-in Helvetica font, which covers English and Western European letters. Hindi and other scripts are not supported yet.
+- “Sign PDF” places a picture of a signature. It is not a certified digital signature.
+- Compression shrinks the photos inside PDFs (JPEG, plain RGB and greyscale). PDFs that are mostly text or vector drawings only get the lossless tidy-up.
+- WebP output is lossless.
+
+See [PLAN.md](PLAN.md) for the roadmap, including OCR, white-background passport photos and a scan cleaner.

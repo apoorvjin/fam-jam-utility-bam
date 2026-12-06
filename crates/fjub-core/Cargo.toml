@@ -1,0 +1,20 @@
+[package]
+name = "fjub-core"
+version = "1.0.0"
+edition = "2021"
+description = "PDF and photo processing engine for Fam Jam Utility Bam"
+license = "MIT"
+
+[dependencies]
+lopdf = "0.48"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "tiff", "gif"] }
+fast_image_resize = { version = "5", features = ["image"] }
+png = "0.18"
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+kamadak-exif = "0.6"
+getrandom = "0.3"
+
+[dev-dependencies]
+tempfile = "3"

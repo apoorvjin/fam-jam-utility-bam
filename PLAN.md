@@ -1,5 +1,13 @@
 # Fam Jam Utility Bam — Build Plan
 
+> **Status (Dec 2026): version 1.0 is built.** Phases 0–4 are in the repository, and phase 5 extras are still to do.
+> Differences from this plan:
+> - Rendering PDFs to images and HEIC decoding run inside the app window (pdf.js, libheif-wasm) instead of a native pdfium library. This keeps installers small and the same on every OS.
+> - Settings and the recent list are stored as small JSON files instead of SQLite.
+> - Auto-update is not set up yet. New versions come from the "Build installers" GitHub workflow.
+>
+> See README.md for what's included and how to install it.
+
 A private, offline desktop toolbox for a person or a family: PDF tools, photo tools,
 and other everyday utilities in one calm, good-looking app. Buy/install once, no
 accounts, no uploads, no subscription.
