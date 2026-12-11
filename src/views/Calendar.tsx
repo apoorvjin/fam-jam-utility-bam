@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Download, FolderOpen, MapPin, Plus, Repeat, Trash2, Undo2, Upload, X } from "lucide-react";
+import { Bell, Cake, CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Download, FolderOpen, Flag, Heart, Link2, MapPin, Plus, Printer, Receipt, Repeat, Trash2, Undo2, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { memberColor } from "../components/MiniCalendar";
 import { Button, Field, Notice, Section, Select, TextInput, Toggle } from "../components/ui";
@@ -30,9 +30,11 @@ import {
   type Occurrence,
 } from "../lib/calendar";
 import { fileName } from "../lib/format";
+import { alarmChoices, alarmLabel } from "../lib/reminders";
+import { HolidaysPanel, PeoplePanel, PrintPanel, SubscribePanel } from "./CalendarMore";
 import { useActiveProfile, useStore } from "../lib/store";
 
-type Panel = { kind: "day" } | { kind: "edit"; event: CalEvent; instance: string | null } | { kind: "import" } | { kind: "export" };
+type Panel = { kind: "day" } | { kind: "edit"; event: CalEvent; instance: string | null } | { kind: "import" } | { kind: "export" } | { kind: "subscribe" } | { kind: "holidays" } | { kind: "people" } | { kind: "print" };
 
 export default function CalendarView({ date }: { date?: string }) {
   const events = useStore((s) => s.events);
@@ -120,6 +122,10 @@ export default function CalendarView({ date }: { date?: string }) {
   const [importMember, setImportMember] = useState<string>(prefs.calImport?.member ?? "");
   const [exportMember, setExportMember] = useState<string>(prefs.calExport?.member ?? "");
 
+  const [exportBills, setExportBills] = useState(false);
+  const [exportSubscribed, setExportSubscribed] = useState(false);
+  const ctx = { members, profileId: profile.id, busy, run, day: selected };
+
   const importFiles = async (paths: string[]) => {
     setPanel({ kind: "import" });
     for (const path of paths) {
@@ -132,7 +138,7 @@ export default function CalendarView({ date }: { date?: string }) {
   };
   const exportTo = async (path: string) => {
     setPanel({ kind: "export" });
-    const r = await run(() => calApi.exportFile(path, exportMember || null, null, profile.id));
+    const r = await run(() => calApi.exportFile(path, exportMember || null, null, profile.id, { includeBills: exportBills, includeSubscribed: exportSubscribed }));
     if (r) {
       setExportResult(r);
       updatePrefs({ calExport: { path: r.path, member: exportMember || null } });
@@ -171,7 +177,7 @@ export default function CalendarView({ date }: { date?: string }) {
   return (
     <div className="flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col px-8 pb-6 pt-7">
-        <div className="mb-5 flex items-center gap-3">
+        <div className="mb-3 flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
             <CalendarDays size={24} />
           </div>
@@ -179,14 +185,20 @@ export default function CalendarView({ date }: { date?: string }) {
             <h1 className="text-[26px] font-bold tracking-tight">Calendar</h1>
             <p className="truncate text-[15px] text-muted">Birthdays, school dates and plans for the whole family.</p>
           </div>
-          <div className="flex shrink-0 gap-2">
-          <Button icon={<Upload size={16} />} onClick={() => setPanel({ kind: "import" })} className={clsx(panel.kind === "import" && "!border-accent")}>
-            Import
-          </Button>
-          <Button icon={<Download size={16} />} onClick={() => setPanel({ kind: "export" })} className={clsx(panel.kind === "export" && "!border-accent")}>
-            Export
-          </Button>
-          </div>
+        </div>
+        <div className="mb-4 flex flex-wrap gap-2">
+          {([
+              ["import", "Import", <Upload size={14} key="i" />],
+              ["export", "Export", <Download size={14} key="e" />],
+              ["people", "Birthdays", <Cake size={14} key="b" />],
+              ["holidays", "Holidays", <Flag size={14} key="h" />],
+              ["subscribe", "Follow", <Link2 size={14} key="s" />],
+              ["print", "Print", <Printer size={14} key="p" />],
+            ] as const).map(([k, label, icon]) => (
+              <Button key={k} size="sm" icon={icon} onClick={() => setPanel({ kind: k } as Panel)} className={clsx(panel.kind === k && "!border-accent")}>
+                {label}
+              </Button>
+            ))}
         </div>
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -288,8 +300,13 @@ export default function CalendarView({ date }: { date?: string }) {
               onSave={save}
               onDelete={remove}
               onCancel={() => setPanel({ kind: "day" })}
+              onManage={(k) => (k === "bills" ? useStore.getState().setView({ name: "bills" }) : setPanel({ kind: k }))}
             />
           )}
+          {panel.kind === "subscribe" && <SubscribePanel ctx={ctx} />}
+          {panel.kind === "holidays" && <HolidaysPanel ctx={ctx} />}
+          {panel.kind === "people" && <PeoplePanel ctx={ctx} />}
+          {panel.kind === "print" && <PrintPanel ctx={ctx} />}
           {panel.kind === "import" && (
             <Section title="Import a calendar" actions={<CloseButton onClick={() => setPanel({ kind: "day" })} />}>
               <p className="text-sm leading-relaxed text-muted">
@@ -341,6 +358,8 @@ export default function CalendarView({ date }: { date?: string }) {
               <Field label="Whose events">
                 <Select value={exportMember} onChange={setExportMember} options={[{ value: "", label: "Everyone" }, ...members.map((m) => ({ value: m, label: m }))]} />
               </Field>
+              <Toggle checked={exportBills} onChange={setExportBills} label="Include bills & renewals" hint="Off by default: bills usually stay private to this app." />
+              <Toggle checked={exportSubscribed} onChange={setExportSubscribed} label="Include followed calendars and holidays" hint="Off by default: you can follow those from the original source." />
               <div className="space-y-2">
                 {prefs.calExport && (
                   <Button variant="primary" className="w-full" disabled={busy} onClick={() => exportTo(prefs.calExport!.path)} icon={<Download size={16} />}>
@@ -428,10 +447,21 @@ function EventChip({ o, day, color, onClick }: { o: Occurrence; day: string; col
       style={o.event.allDay || o.lastDay > o.firstDay ? { background: `color-mix(in srgb, ${color} 24%, transparent)` } : undefined}
     >
       {!(o.event.allDay || o.lastDay > o.firstDay) && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} />}
+      <KindIcon e={o.event} />
       {time && <span className="shrink-0 text-faint">{time}</span>}
       <span className="truncate">{o.event.title || "(no title)"}</span>
     </button>
   );
+}
+
+function KindIcon({ e, size = 11 }: { e: CalEvent; size?: number }) {
+  const p = { size, className: "shrink-0 opacity-80" };
+  if (e.kind === "birthday") return <Cake {...p} aria-label="Birthday" />;
+  if (e.kind === "anniversary") return <Heart {...p} aria-label="Anniversary" />;
+  if (e.kind === "bill") return <Receipt {...p} aria-label="Bill" />;
+  if (e.kind === "holiday") return <Flag {...p} aria-label="Holiday" />;
+  if (e.source) return <Link2 {...p} aria-label="Followed calendar" />;
+  return null;
 }
 
 function CloseButton({ onClick }: { onClick: () => void }) {
@@ -465,6 +495,8 @@ function DayPanel({ day, items, onEdit, colorOf }: { day: string; items: Occurre
                     <span>{whenText(o)}</span>
                     {o.event.member && <span>· {o.event.member}</span>}
                     {o.event.repeat && <Repeat size={11} className="text-faint" aria-label="Repeats" />}
+                    {o.event.alarms.length > 0 && <Bell size={11} className="text-faint" aria-label="Has a reminder" />}
+                    <KindIcon e={o.event} />
                   </span>
                   {o.event.location && (
                     <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-faint">
@@ -489,6 +521,7 @@ function Editor({
   onSave,
   onDelete,
   onCancel,
+  onManage,
 }: {
   event: CalEvent;
   instance: string | null;
@@ -497,7 +530,10 @@ function Editor({
   onSave: (e: CalEvent) => void;
   onDelete: (key: string) => void;
   onCancel: () => void;
+  onManage: (kind: "bills" | "subscribe" | "holidays") => void;
 }) {
+  const sources = useStore((s) => s.sources);
+  const allDayTime = useStore((s) => s.prefs.reminders.allDayTime);
   const isNew = !event.uid;
   const [title, setTitle] = useState(event.title);
   const [allDay, setAllDay] = useState(event.allDay);
@@ -511,11 +547,40 @@ function Editor({
   const [location, setLocation] = useState(event.location);
   const [notes, setNotes] = useState(event.notes);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [alarms, setAlarms] = useState<number[]>(event.alarms ?? []);
 
   const start = allDay ? startDay : `${startDay}T${startTime}`;
   const end = allDay ? (endDay > startDay ? endDay : null) : endTime ? `${endDay < startDay ? startDay : endDay}T${endTime}` : null;
   const invalid = !title.trim() ? "Give the event a name." : !startDay ? "Choose a date." : end && end <= start && !allDay ? "The end must be after the start." : null;
   const choices = REPEAT_CHOICES.some((c) => c.value === repeat) ? REPEAT_CHOICES : [...REPEAT_CHOICES, { value: repeat, label: describeRepeat(repeat) }];
+
+  const src = event.source ? sources.find((s) => s.id === event.source) : null;
+  if (event.source) {
+    const kindOfSource = src?.kind ?? "url";
+    return (
+      <div className="space-y-4">
+        <Section title={event.kind === "bill" ? "Bill" : event.kind === "holiday" ? "Holiday" : "Followed event"} actions={<CloseButton onClick={onCancel} />}>
+          <div>
+            <div className="text-[17px] font-semibold leading-snug">{event.title}</div>
+            <div className="mt-1 text-sm text-muted">{formatDay(dayOf(event.start), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}{!event.allDay && timeOf(event.start) ? ` · ${timeOf(event.start)}` : ""}</div>
+            {event.location && <div className="mt-1 flex items-center gap-1 text-sm text-muted"><MapPin size={13} /> {event.location}</div>}
+          </div>
+          {event.notes && <p className="whitespace-pre-line rounded-xl bg-card px-3 py-2 text-sm text-muted">{event.notes}</p>}
+          {event.alarms.length > 0 && <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted"><Bell size={13} />{event.alarms.map((a) => alarmLabel(a, event.allDay)).join(" · ")}</div>}
+          <Notice>
+            {kindOfSource === "bills" ? "This comes from your Bills & renewals list, so it is changed there." : kindOfSource === "holidays" ? `This holiday comes from “${src?.name ?? "a holiday list"}”. Remove the list to get rid of it.` : `This comes from the calendar “${src?.name ?? "you follow"}”, which keeps it up to date. You can stop following it.`}
+          </Notice>
+          <Button className="w-full" onClick={() => onManage(kindOfSource === "bills" ? "bills" : kindOfSource === "holidays" ? "holidays" : "subscribe")}>
+            {kindOfSource === "bills" ? "Open Bills & renewals" : "Manage this list"}
+          </Button>
+        </Section>
+      </div>
+    );
+  }
+
+  const choices2 = alarmChoices(allDay, +allDayTime.slice(0, 2) * 60 + +allDayTime.slice(3, 5));
+  const toggleAlarm = (m: number) => setAlarms((a) => (a.includes(m) ? a.filter((x) => x !== m) : [...a, m]));
+  const customAlarms = alarms.filter((a) => !choices2.some((c) => c.minutes === a));
 
   const submit = () => {
     if (invalid) return;
@@ -529,6 +594,7 @@ function Editor({
       member: member || null,
       location: location.trim(),
       notes: notes.trim(),
+      alarms,
     });
   };
   const skipThisDay = () => instance && onSave({ ...event, skip: [...event.skip, instance] });
@@ -577,6 +643,20 @@ function Editor({
           </Field>
         )}
         {instance && <Notice>This event repeats. Changes here apply to every repeat (the first one is on {formatDay(dayOf(event.start), { day: "numeric", month: "short", year: "numeric" })}).</Notice>}
+        <Field label="Remind me">
+          <div className="flex flex-wrap gap-1.5">
+            {choices2.map((c) => (
+              <button type="button" key={c.minutes} onClick={() => toggleAlarm(c.minutes)} aria-pressed={alarms.includes(c.minutes)} className={clsx("h-8 rounded-lg border px-2.5 text-[12.5px] transition-colors", alarms.includes(c.minutes) ? "border-accent bg-accent/15 text-text" : "border-line text-muted hover:text-text")}>
+                {c.label}
+              </button>
+            ))}
+            {customAlarms.map((a) => (
+              <button type="button" key={a} onClick={() => toggleAlarm(a)} aria-pressed className="h-8 rounded-lg border border-accent bg-accent/15 px-2.5 text-[12.5px] text-text" title="Click to remove">
+                {alarmLabel(a, allDay)} ×
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="Who">
           <Select value={member} onChange={setMember} options={[{ value: "", label: "The whole family" }, ...members.map((m) => ({ value: m, label: m }))]} />
         </Field>
@@ -592,7 +672,7 @@ function Editor({
             className="w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm text-text outline-none placeholder:text-faint focus:border-accent"
           />
         </Field>
-        {event.extra.length > 0 && <div className="text-xs text-faint">Reminders and other details from the original calendar are kept.</div>}
+        {event.extra.length > 0 && <div className="text-xs text-faint">Other details from the original calendar (like attendees) are kept.</div>}
       </Section>
 
       {invalid && title && <div className="text-xs text-danger">{invalid}</div>}

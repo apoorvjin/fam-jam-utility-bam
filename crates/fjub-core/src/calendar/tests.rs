@@ -342,7 +342,7 @@ fn a_source_mirrors_its_events_and_running_it_twice_changes_nothing() {
     let mut cal = Calendar::default();
     cal.save(ev("mine", "My own event", "2026-12-01"), 1);
     let s = Source { alarms: vec![60, 60, 1440], member: Some("Aarav".into()), ..source("sub-1", "url") };
-    let feed = vec![ev("h1", "Term starts", "2026-12-14"), ev("h2", "Sports day", "2026-12-20"), ev("h3", "Exams", "2027-01-05")];
+    let feed = vec![ev("h1", "Term starts", "2026-12-14T09:00"), ev("h2", "Sports day", "2026-12-20T10:00"), ev("h3", "Exams", "2027-01-05")];
 
     let r = sync_source(&mut cal, &s, feed.clone(), 10);
     assert_eq!((r.added, r.updated, r.unchanged, r.removed), (3, 0, 0, 0));
@@ -350,13 +350,14 @@ fn a_source_mirrors_its_events_and_running_it_twice_changes_nothing() {
     assert_eq!(e.uid, "sub-1|h2", "stored under the source's own namespace");
     assert_eq!((e.source.as_str(), e.member.as_deref(), e.alarms.clone()), ("sub-1", Some("Aarav"), vec![1440, 60]));
     assert_eq!(cal.sources[0].count, 3);
+    assert!(cal.events.iter().find(|e| e.title == "Exams").unwrap().alarms.is_empty(), "all-day feed events get no 'minutes before' reminder");
 
     let r = sync_source(&mut cal, &s, feed.clone(), 20);
     assert_eq!((r.added, r.updated, r.unchanged, r.removed), (0, 0, 3, 0));
     assert_eq!(cal.events.iter().find(|e| e.title == "Sports day").unwrap().modified, 10, "untouched events keep their time");
 
     // The feed renames one, drops one and adds one.
-    let feed2 = vec![ev("h1", "Term starts (moved)", "2026-12-15"), ev("h2", "Sports day", "2026-12-20"), ev("h4", "Trip", "2027-02-01")];
+    let feed2 = vec![ev("h1", "Term starts (moved)", "2026-12-15T09:00"), ev("h2", "Sports day", "2026-12-20T10:00"), ev("h4", "Trip", "2027-02-01")];
     let r = sync_source(&mut cal, &s, feed2, 30);
     assert_eq!((r.added, r.updated, r.unchanged, r.removed), (1, 1, 1, 1));
     assert!(cal.events.iter().any(|e| e.title == "Term starts (moved)") && !cal.events.iter().any(|e| e.title == "Exams"));
@@ -390,7 +391,7 @@ fn bills_keep_their_own_reminders_but_feeds_use_the_source_setting() {
     bill.alarms = vec![4320, -540];
     sync_source(&mut cal, &Source { alarms: vec![5], ..source("bills", "bills") }, vec![bill.clone()], 1);
     assert_eq!(cal.events[0].alarms, vec![4320, -540]);
-    let mut feed_event = ev("f1", "Fete", "2026-12-16");
+    let mut feed_event = ev("f1", "Fete", "2026-12-16T11:00");
     feed_event.alarms = vec![999];
     sync_source(&mut cal, &Source { alarms: vec![30], ..source("sub-9", "url") }, vec![feed_event], 2);
     assert_eq!(cal.events.iter().find(|e| e.source == "sub-9").unwrap().alarms, vec![30], "the feed's own alarms are ignored");

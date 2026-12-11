@@ -23,6 +23,8 @@ export type Prefs = {
   /** Last calendar file imported / exported, for one-click "update again". */
   calImport: { path: string; member: string | null } | null;
   calExport: { path: string; member: string | null } | null;
+  /** Calendar reminders. `allDayTime` is when "on the day" reminders ring ("09:00"). */
+  reminders: { enabled: boolean; allDayTime: string };
 };
 
 export const PROFILE_COLORS = ["#ff7a59", "#4dabf7", "#3ecf8e", "#b197fc", "#f5b942", "#ff6b9a"];
@@ -43,6 +45,7 @@ const defaultPrefs: Prefs = {
   recentFilter: "all",
   calImport: null,
   calExport: null,
+  reminders: { enabled: true, allDayTime: "09:00" },
 };
 
 export type View =

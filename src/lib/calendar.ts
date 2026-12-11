@@ -298,7 +298,7 @@ export function whenText(o: Occurrence): string {
 }
 
 // ----------------------------------------------------------------- backend
-export type ImportReport = { added: number; updated: number; unchanged: number; keptYours: number; stillDeleted: number; inFile: number; calendarName: string | null };
+export type ImportReport = { added: number; updated: number; unchanged: number; keptYours: number; stillDeleted: number; inFile: number; calendarName: string | null; scanned: number; ignored: number; problems: string[] };
 export type ImportResult = { report: ImportReport; summary: string; events: CalEvent[]; canUndo: boolean };
 export type ExportReport = { added: number; updated: number; unchanged: number; removed: number; keptInFile: number; newerInFile: number; total: number };
 export type ExportResult = { report: ExportReport; summary: string; path: string };

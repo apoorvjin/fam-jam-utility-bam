@@ -335,8 +335,11 @@ pub fn sync_source(cal: &mut Calendar, source: &Source, incoming: Vec<Event>, no
         if e.member.is_none() {
             e.member = source.member.clone();
         }
-        if source.kind != "bills" {
+        // A subscription's reminder ("15 minutes before") only makes sense for events with a time of day.
+        if source.kind == "holidays" || (source.kind == "url" && !e.all_day) {
             e.alarms = source.alarms.clone();
+        } else if source.kind == "url" {
+            e.alarms.clear();
         }
         e.alarms.sort_unstable_by(|a, b| b.cmp(a));
         e.alarms.dedup();

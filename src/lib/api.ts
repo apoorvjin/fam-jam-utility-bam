@@ -159,7 +159,7 @@ export async function writeFileBytes(path: string, bytes: Uint8Array): Promise<s
 }
 
 // ----------------------------------------------------------------- dialogs & OS
-export async function pickFiles(kind: "pdf" | "image" | "calendar" | "any", multiple = true): Promise<string[]> {
+export async function pickFiles(kind: "pdf" | "image" | "calendar" | "contacts" | "any", multiple = true): Promise<string[]> {
   if (!isDesktop) return [];
   const { open } = await import("@tauri-apps/plugin-dialog");
   const filters =
@@ -169,7 +169,9 @@ export async function pickFiles(kind: "pdf" | "image" | "calendar" | "any", mult
         ? [{ name: "Photos", extensions: ["jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "tif", "tiff", "gif", "JPG", "JPEG", "PNG", "HEIC"] }]
         : kind === "calendar"
           ? [{ name: "Calendar files", extensions: ["ics", "ICS", "ical", "icalendar"] }]
-          : undefined;
+          : kind === "contacts"
+            ? [{ name: "Contacts (vCard or CSV)", extensions: ["vcf", "VCF", "csv", "CSV"] }]
+            : undefined;
   const res = await open({ multiple, directory: false, filters });
   if (!res) return [];
   return Array.isArray(res) ? res : [res];

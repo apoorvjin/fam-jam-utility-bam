@@ -7,6 +7,9 @@ import { useStore } from "./lib/store";
 import { TOOL_COMPONENTS } from "./tools";
 import CalendarView from "./views/Calendar";
 import { useBills } from "./lib/billsStore";
+import { Toasts } from "./components/Toasts";
+import { useReminders } from "./lib/useReminders";
+import { useSources } from "./lib/useSources";
 import Bills from "./views/Bills";
 import Category from "./views/Category";
 import Home from "./views/Home";
@@ -36,6 +39,8 @@ export default function App() {
   const view = useStore((s) => s.view);
   const setDragging = useStore((s) => s.setDragging);
   useTheme();
+  useReminders();
+  useSources();
 
   useEffect(() => {
     useStore.getState().init().then(() => useBills.getState().load());
@@ -60,6 +65,7 @@ export default function App() {
       </main>
       <CommandPalette />
       <Welcome />
+      <Toasts />
     </div>
   );
 }

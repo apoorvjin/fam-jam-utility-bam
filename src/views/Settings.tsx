@@ -1,7 +1,9 @@
 import clsx from "clsx";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Button, Card, IconButton, Section, Segmented, TextInput, Toggle } from "../components/ui";
+import { Button, Card, Field, IconButton, Section, Segmented, TextInput, Toggle } from "../components/ui";
+import { notify } from "../lib/notify";
+import { useToasts } from "../lib/toasts";
 import { confirmDialog, pickFolder } from "../lib/api";
 import { PROFILE_COLORS, PROFILE_EMOJI, newId, useStore, type Profile } from "../lib/store";
 
@@ -99,6 +101,16 @@ export default function Settings() {
           <Section title="Look & feel">
             <Segmented value={prefs.theme} onChange={(theme) => update({ theme })} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "Match computer" }]} />
             <Toggle checked={prefs.largeText} onChange={(largeText) => update({ largeText })} label="Larger text" hint="Easier reading for everyone." />
+          </Section>
+        </Card>
+
+        <Card className="space-y-4 p-6">
+          <Section title="Reminders">
+            <Toggle checked={prefs.reminders.enabled} onChange={(enabled) => update({ reminders: { ...prefs.reminders, enabled } })} label="Show calendar reminders" hint="A message appears (and your computer shows a notification) when an event or bill reminder is due. Reminders only appear while Fam Jam is open. If you open it later, you still see reminders from the last day." />
+            <Field label="“On the day” reminders ring at">
+              <TextInput type="time" className="!w-40" value={prefs.reminders.allDayTime} onChange={(e) => e.target.value && update({ reminders: { ...prefs.reminders, allDayTime: e.target.value } })} />
+            </Field>
+            <Button size="sm" onClick={async () => { const ok = await notify("Fam Jam reminders work", "You will see messages like this when something is due."); useToasts.getState().push({ id: "test", title: "Fam Jam reminders work", body: ok ? "You should also see a notification from your computer." : "Notifications are blocked for this app. Allow them in your computer's settings to see them outside the app." }); }}>Send a test reminder</Button>
           </Section>
         </Card>
 
