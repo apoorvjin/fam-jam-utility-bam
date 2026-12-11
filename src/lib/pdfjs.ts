@@ -66,3 +66,18 @@ export async function canvasBytes(canvas: HTMLCanvasElement, type: "image/png" |
   );
   return new Uint8Array(await blob.arrayBuffer());
 }
+
+/** Render PDF bytes (made in memory) to canvases, one per page, `width` pixels wide. */
+export async function renderPdfBytes(bytes: Uint8Array, width: number): Promise<HTMLCanvasElement[]> {
+  const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+  const out: HTMLCanvasElement[] = [];
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      out.push(await renderPage(doc, i, width / page.getViewport({ scale: 1 }).width));
+    }
+  } finally {
+    (doc as any).destroy?.();
+  }
+  return out;
+}

@@ -1,5 +1,5 @@
 import {
-  Combine, Crop, FileDown, Hash, ImageDown, Images, LayoutGrid, Lock, LockOpen, MapPinOff, PenLine, Printer,
+  Combine, Crop, FileDown, FileUser, Hash, ImageDown, Images, LayoutGrid, Lock, LockOpen, MapPinOff, PenLine, Printer,
   QrCode, RefreshCw, RotateCw, Scaling, ScanBarcode, Scissors, Shrink, Stamp, TextCursorInput, type LucideIcon,
 } from "lucide-react";
 import type { FileKind } from "../lib/files";
@@ -46,6 +46,7 @@ export const TOOLS: ToolMeta[] = [
   // ---------------------------------------------------------------- Create
   { id: "create.qr", name: "QR code maker", blurb: "Wi-Fi, web links, contacts, UPI payments and more, as a picture or print sheet.", category: "create", icon: QrCode, keywords: ["qr", "wifi", "scan", "link", "upi", "vcard", "whatsapp", "barcode"], accepts: [], multiple: false },
   { id: "create.barcode", name: "Barcode maker", blurb: "Labels and stickers: Code 128, EAN, UPC, ISBN and more.", category: "create", icon: ScanBarcode, keywords: ["barcode", "label", "ean", "upc", "isbn", "code128", "sticker", "inventory"], accepts: [], multiple: false },
+  { id: "create.resume", name: "Resume builder", blurb: "A clean, one-column resume that employers' software reads correctly. Checks your dates and wording.", category: "create", icon: FileUser, keywords: ["cv", "curriculum vitae", "job", "career", "biodata", "profile"], accepts: [], multiple: false },
 ];
 
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
