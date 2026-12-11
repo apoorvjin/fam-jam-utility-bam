@@ -1,10 +1,13 @@
 import {
   Combine, Crop, FileDown, Hash, ImageDown, Images, LayoutGrid, Lock, LockOpen, MapPinOff, PenLine, Printer,
-  RefreshCw, RotateCw, Scaling, Scissors, Shrink, Stamp, TextCursorInput, type LucideIcon,
+  QrCode, RefreshCw, RotateCw, Scaling, ScanBarcode, Scissors, Shrink, Stamp, TextCursorInput, type LucideIcon,
 } from "lucide-react";
 import type { FileKind } from "../lib/files";
 
-export type Category = "pdf" | "photo";
+export type Category = "pdf" | "photo" | "create";
+
+export const categoryColor = (c: Category) => (c === "pdf" ? "var(--tag-pdf)" : c === "photo" ? "var(--tag-photo)" : "var(--tag-more)");
+export const categoryTag = (c: Category) => (c === "pdf" ? "pdf" : c === "photo" ? "photo" : "more") as "pdf" | "photo" | "more";
 
 export type ToolMeta = {
   id: string;
@@ -40,11 +43,14 @@ export const TOOLS: ToolMeta[] = [
   { id: "photo.printSheet", name: "Passport photo sheet", blurb: "Many passport photos on one 4×6 print, ready to cut.", category: "photo", icon: Printer, keywords: ["print", "passport", "sheet", "copies", "studio", "visa"], accepts: ["image"], multiple: false },
   { id: "photo.strip", name: "Remove location", blurb: "Remove GPS location and hidden details before sharing.", category: "photo", icon: MapPinOff, keywords: ["privacy", "gps", "exif", "metadata", "location"], accepts: ["image"], multiple: true },
   { id: "photo.rename", name: "Rename photos", blurb: "Give many photos tidy names like Goa_2026_001.", category: "photo", icon: TextCursorInput, keywords: ["batch", "rename", "names", "organize"], accepts: ["image"], multiple: true },
+  // ---------------------------------------------------------------- Create
+  { id: "create.qr", name: "QR code maker", blurb: "Wi-Fi, web links, contacts, UPI payments and more, as a picture or print sheet.", category: "create", icon: QrCode, keywords: ["qr", "wifi", "scan", "link", "upi", "vcard", "whatsapp", "barcode"], accepts: [], multiple: false },
+  { id: "create.barcode", name: "Barcode maker", blurb: "Labels and stickers: Code 128, EAN, UPC, ISBN and more.", category: "create", icon: ScanBarcode, keywords: ["barcode", "label", "ean", "upc", "isbn", "code128", "sticker", "inventory"], accepts: [], multiple: false },
 ];
 
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
 
-export const CATEGORY_LABEL: Record<Category, string> = { pdf: "PDF tools", photo: "Photo tools" };
+export const CATEGORY_LABEL: Record<Category, string> = { pdf: "PDF tools", photo: "Photo tools", create: "Create" };
 
 /** Tools that make sense for a set of dropped files (most useful first). */
 export function suggestTools(kinds: FileKind[]): ToolMeta[] {

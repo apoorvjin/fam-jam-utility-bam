@@ -2,7 +2,7 @@ import { CalendarDays, CircleCheck, ExternalLink, FolderOpen } from "lucide-reac
 import { openPath, revealPath, type HistoryEntry } from "../lib/api";
 import { bytes, dayLabel, savedPercent, timeShort } from "../lib/format";
 import { useStore } from "../lib/store";
-import { toolById } from "../tools/registry";
+import { categoryTag, toolById } from "../tools/registry";
 import { IconButton, Tag } from "./ui";
 
 export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty?: string }) {
@@ -28,7 +28,7 @@ export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
                 <span>{dayLabel(e.at)}</span>
                 <span className="font-semibold text-accent">{timeShort(e.at)}</span>
-                {tool && <Tag kind={tool.category}>{tool.category === "pdf" ? "PDF" : "Photo"}</Tag>}
+                {tool && <Tag kind={categoryTag(tool.category)}>{tool.category === "pdf" ? "PDF" : tool.category === "photo" ? "Photo" : "Create"}</Tag>}
                 {isCal && <Tag kind="more">Calendar</Tag>}
                 {pct > 0 && <Tag kind="ok">−{pct}% · {bytes(e.before - e.after)} saved</Tag>}
                 {who && profiles.length > 1 && <span>{who.emoji} {who.name}</span>}

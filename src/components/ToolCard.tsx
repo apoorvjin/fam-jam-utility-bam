@@ -1,11 +1,11 @@
 import { Star } from "lucide-react";
 import { useStore } from "../lib/store";
-import type { ToolMeta } from "../tools/registry";
+import { categoryColor, type ToolMeta } from "../tools/registry";
 
 export function ToolCard({ tool, files }: { tool: ToolMeta; files?: string[] }) {
   const openTool = useStore((s) => s.openTool);
   const fav = useStore((s) => (s.prefs.favorites[s.prefs.activeProfile] ?? []).includes(tool.id));
-  const color = tool.category === "pdf" ? "var(--tag-pdf)" : "var(--tag-photo)";
+  const color = categoryColor(tool.category);
   const Icon = tool.icon;
   return (
     <button

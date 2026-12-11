@@ -176,7 +176,8 @@ export default function Home() {
         <HistoryList entries={mine.slice(0, 6)} empty="Things you make will show up here, so you can find them again." />
         <div className="mt-8 flex flex-wrap gap-2 text-xs text-faint">
           <Tag kind="pdf">PDF</Tag> {TOOLS.filter((t) => t.category === "pdf").length} tools
-          <Tag kind="photo">Photo</Tag> {TOOLS.filter((t) => t.category === "photo").length} tools · everything works offline
+          <Tag kind="photo">Photo</Tag> {TOOLS.filter((t) => t.category === "photo").length} tools
+          <Tag kind="more">Create</Tag> {TOOLS.filter((t) => t.category === "create").length} tools · everything works offline
         </div>
       </div>
     </div>

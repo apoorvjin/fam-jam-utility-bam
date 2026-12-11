@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { CalendarDays, ChevronDown, Clock, FileText, Image, Plus, Search, Settings, Star, Sun } from "lucide-react";
+import { CalendarDays, Sparkles, ChevronDown, Clock, FileText, Image, Plus, Search, Settings, Star, Sun } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { PHOTO_PRESETS } from "../lib/presets";
 import { useActiveProfile, useStore } from "../lib/store";
@@ -78,6 +78,7 @@ export function Sidebar() {
           <Item icon={<Clock size={17} />} label="Recent" active={is("recent")} onClick={() => setView({ name: "recent" })} />
           <Item icon={<FileText size={17} />} label="PDF tools" active={is("category", (v) => v.category === "pdf") || (view.name === "tool" && view.tool.startsWith("pdf."))} onClick={() => setView({ name: "category", category: "pdf" })} />
           <Item icon={<Image size={17} />} label="Photo tools" active={is("category", (v) => v.category === "photo") || (view.name === "tool" && view.tool.startsWith("photo."))} onClick={() => setView({ name: "category", category: "photo" })} />
+          <Item icon={<Sparkles size={17} />} label="Create" active={is("category", (v) => v.category === "create") || (view.name === "tool" && view.tool.startsWith("create."))} onClick={() => setView({ name: "category", category: "create" })} />
           <Item icon={<CalendarDays size={17} />} label="Calendar" active={is("calendar")} onClick={() => openCalendar()} />
         </div>
 

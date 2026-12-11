@@ -12,6 +12,8 @@ import ToImages from "./pdf/ToImages";
 import Unlock from "./pdf/Unlock";
 import Watermark from "./pdf/Watermark";
 import PhotoCompress from "./photo/Compress";
+import Barcode from "./create/Barcode";
+import Qr from "./create/Qr";
 import Convert from "./photo/Convert";
 import Edit from "./photo/Edit";
 import PrintSheet from "./photo/PrintSheet";
@@ -39,4 +41,6 @@ export const TOOL_COMPONENTS: Record<string, ComponentType<{ presetId?: string }
   "photo.printSheet": PrintSheet,
   "photo.strip": Strip,
   "photo.rename": Rename,
+  "create.qr": Qr,
+  "create.barcode": Barcode,
 };

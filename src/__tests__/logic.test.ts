@@ -96,9 +96,9 @@ describe("crop box", () => {
 });
 
 describe("tool registry", () => {
-  it("has 19 unique tools that can all be looked up", () => {
-    expect(TOOLS).toHaveLength(19);
-    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(19);
+  it("has 21 unique tools that can all be looked up", () => {
+    expect(TOOLS).toHaveLength(21);
+    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(21);
     for (const t of TOOLS) expect(toolById(t.id)).toBe(t);
   });
   it("suggests the right tools for dropped files", () => {

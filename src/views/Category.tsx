@@ -4,6 +4,7 @@ import { CATEGORY_LABEL, TOOLS, type Category as Cat } from "../tools/registry";
 const INTRO: Record<Cat, string> = {
   pdf: "Merge, split, shrink and protect PDFs — bills, school forms, tax papers, tickets.",
   photo: "Resize photos for any form or website, make passport photo sheets, convert iPhone photos and more.",
+  create: "Make QR codes, barcodes and labels, and build a resume, with nothing sent anywhere.",
 };
 
 export default function Category({ category }: { category: Cat }) {

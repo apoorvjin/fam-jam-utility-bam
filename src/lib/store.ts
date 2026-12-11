@@ -48,7 +48,7 @@ const defaultPrefs: Prefs = {
 export type View =
   | { name: "home" }
   | { name: "recent" }
-  | { name: "category"; category: "pdf" | "photo" }
+  | { name: "category"; category: "pdf" | "photo" | "create" }
   | { name: "tool"; tool: string; presetId?: string; key: number }
   | { name: "settings" }
   | { name: "calendar"; date?: string; key?: number };

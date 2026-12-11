@@ -3,7 +3,7 @@ import { CalendarDays, Clock, Home, Moon, Settings, Star, Sun } from "lucide-rea
 import { useEffect } from "react";
 import { PHOTO_PRESETS } from "../lib/presets";
 import { useStore } from "../lib/store";
-import { TOOLS } from "../tools/registry";
+import { TOOLS, categoryColor } from "../tools/registry";
 
 export function CommandPalette() {
   const open = useStore((s) => s.paletteOpen);
@@ -45,7 +45,7 @@ export function CommandPalette() {
             <Command.Group heading="Tools">
               {TOOLS.map((t) => (
                 <Command.Item key={t.id} value={`${t.name} ${t.keywords.join(" ")} ${t.blurb}`} onSelect={go(() => openTool(t.id))} className={itemCls}>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${t.category === "pdf" ? "var(--tag-pdf)" : "var(--tag-photo)"} 15%, transparent)`, color: t.category === "pdf" ? "var(--tag-pdf)" : "var(--tag-photo)" }}>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: `color-mix(in srgb, ${categoryColor(t.category)} 15%, transparent)`, color: categoryColor(t.category) }}>
                     <t.icon size={16} />
                   </span>
                   <div className="min-w-0 flex-1">

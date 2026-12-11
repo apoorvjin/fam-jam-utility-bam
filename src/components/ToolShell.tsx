@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { openPath, revealPath } from "../lib/api";
 import { bytes, fileName, savedPercent } from "../lib/format";
 import { useStore, type JobState } from "../lib/store";
-import { CATEGORY_LABEL, type ToolMeta } from "../tools/registry";
+import { CATEGORY_LABEL, categoryColor, type ToolMeta } from "../tools/registry";
 import { Button, IconButton, Notice } from "./ui";
 
 export function ToolShell({
@@ -37,7 +37,7 @@ export function ToolShell({
   const setView = useStore((s) => s.setView);
   const fav = favorites.includes(tool.id);
   const Icon = tool.icon;
-  const color = tool.category === "pdf" ? "var(--tag-pdf)" : "var(--tag-photo)";
+  const color = categoryColor(tool.category);
 
   return (
     <div className="flex h-full min-h-0">
