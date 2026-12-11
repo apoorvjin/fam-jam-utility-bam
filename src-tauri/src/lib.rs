@@ -1,8 +1,10 @@
 //! Fam Jam Utility Bam — desktop shell.
 
 mod calendar;
+mod feed;
 mod history;
 mod jobs;
+mod store;
 mod tools;
 
 use std::path::PathBuf;
@@ -82,6 +84,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(jobs::Jobs::default())
         .setup(|app| {
             // Clear converted photos from earlier sessions.
@@ -99,6 +102,15 @@ pub fn run() {
             history::load_prefs,
             history::save_prefs,
             calendar::cal_load,
+            calendar::cal_state,
+            calendar::cal_import_people,
+            calendar::cal_sync_source,
+            calendar::cal_remove_source,
+            calendar::cal_source_update,
+            calendar::cal_sub_add,
+            calendar::cal_sub_refresh,
+            store::store_get,
+            store::store_set,
             calendar::cal_save,
             calendar::cal_delete,
             calendar::cal_import,

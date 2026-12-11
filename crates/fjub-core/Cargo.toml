@@ -12,6 +12,7 @@ fast_image_resize = { version = "5", features = ["image"] }
 png = "0.18"
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 thiserror = "2"
 kamadak-exif = "0.6"
 getrandom = "0.3"
@@ -20,5 +21,4 @@ chrono-tz = "0.10"
 iana-time-zone = "0.1"
 
 [dev-dependencies]
-serde_json = "1"
 tempfile = "3"

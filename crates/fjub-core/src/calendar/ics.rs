@@ -251,8 +251,61 @@ fn synthetic_uid(summary: &str, dtstart: &str) -> String {
 
 const MANAGED: &[&str] = &[
     "UID", "SUMMARY", "DTSTART", "DTEND", "DURATION", "LOCATION", "DESCRIPTION", "RRULE", "EXDATE", "RECURRENCE-ID",
-    "LAST-MODIFIED", "CREATED", "DTSTAMP", "SEQUENCE", "X-FAMJAM-MEMBER",
+    "LAST-MODIFIED", "CREATED", "DTSTAMP", "SEQUENCE", "X-FAMJAM-MEMBER", "X-FAMJAM-KIND", "X-FAMJAM-NOYEAR",
 ];
+
+/// Minutes before the start for a plain "pop up a message N before" alarm.
+/// Anything fancier (e-mail, repeating, at a fixed time, relative to the end) is not
+/// understood, so it returns None and the alarm is kept as it was.
+fn alarm_minutes(a: &Component) -> Option<i32> {
+    let get = |n: &str| a.props.iter().find(|l| l.name == n);
+    if !matches!(get("ACTION")?.value.trim().to_ascii_uppercase().as_str(), "DISPLAY" | "AUDIO") {
+        return None;
+    }
+    if get("REPEAT").is_some() || get("DURATION").is_some() || !a.children.is_empty() {
+        return None;
+    }
+    let t = get("TRIGGER")?;
+    if t.param("VALUE").is_some_and(|v| v.eq_ignore_ascii_case("DATE-TIME")) || t.param("RELATED").is_some_and(|v| v.eq_ignore_ascii_case("END")) {
+        return None;
+    }
+    let secs = time::parse_duration(&t.value)?.num_seconds();
+    let minutes = -secs / 60;
+    (minutes.abs() <= 366 * 1440).then_some(minutes as i32)
+}
+
+/// `-PT15M`-style text for "N minutes before the start" (negative N = after the start).
+pub fn trigger_text(minutes: i32) -> String {
+    if minutes == 0 {
+        return "PT0S".into();
+    }
+    let a = minutes.unsigned_abs();
+    let (d, h, m) = (a / 1440, (a % 1440) / 60, a % 60);
+    let mut s = String::from(if minutes > 0 { "-P" } else { "P" });
+    if d > 0 {
+        s.push_str(&format!("{d}D"));
+    }
+    if h > 0 || m > 0 {
+        s.push('T');
+        if h > 0 {
+            s.push_str(&format!("{h}H"));
+        }
+        if m > 0 {
+            s.push_str(&format!("{m}M"));
+        }
+    }
+    s
+}
+
+pub fn alarm_lines(minutes: i32, title: &str) -> Vec<String> {
+    vec![
+        "BEGIN:VALARM".into(),
+        "ACTION:DISPLAY".into(),
+        format!("DESCRIPTION:{}", escape(if title.trim().is_empty() { "Reminder" } else { title })),
+        format!("TRIGGER:{}", trigger_text(minutes)),
+        "END:VALARM".into(),
+    ]
+}
 
 fn event_from(c: &Component, zone: &Zone, fallback: &FallbackOffsets) -> Option<Event> {
     let get = |n: &str| c.props.iter().find(|l| l.name == n);
@@ -297,9 +350,15 @@ fn event_from(c: &Component, zone: &Zone, fallback: &FallbackOffsets) -> Option<
         .filter(|l| !MANAGED.contains(&l.name.as_str()) && !(l.name == "STATUS" && l.value.trim().eq_ignore_ascii_case("CANCELLED")))
         .map(|l| l.raw.clone())
         .collect();
+    let mut alarms: Vec<i32> = Vec::new();
     for child in &c.children {
-        extra.extend(child.raw.iter().cloned());
+        match (child.name.as_str() == "VALARM").then(|| alarm_minutes(child)).flatten() {
+            Some(m) => alarms.push(m),
+            None => extra.extend(child.raw.iter().cloned()),
+        }
     }
+    alarms.sort_unstable_by(|a, b| b.cmp(a));
+    alarms.dedup();
 
     Some(Event {
         uid,
@@ -314,6 +373,10 @@ fn event_from(c: &Component, zone: &Zone, fallback: &FallbackOffsets) -> Option<
         repeat: get("RRULE").map(|l| l.value.trim().to_string()).filter(|r| !r.is_empty()),
         skip,
         cancelled: get("STATUS").is_some_and(|l| l.value.trim().eq_ignore_ascii_case("CANCELLED")),
+        alarms,
+        kind: get("X-FAMJAM-KIND").map(|l| l.value.trim().to_ascii_lowercase()).filter(|k| matches!(k.as_str(), "birthday" | "anniversary" | "bill" | "holiday")).unwrap_or_default(),
+        no_year: get("X-FAMJAM-NOYEAR").is_some_and(|l| l.value.trim() == "1"),
+        source: String::new(),
         extra,
         created: get("CREATED").and_then(|l| time::stamp_to_ms(&l.value)).unwrap_or(0),
         modified: get("LAST-MODIFIED").and_then(|l| time::stamp_to_ms(&l.value)).unwrap_or(0),
@@ -362,7 +425,16 @@ pub fn event_lines(e: &Event, zone: &Zone, now: i64) -> Vec<String> {
     if let Some(m) = &e.member {
         out.push(format!("X-FAMJAM-MEMBER:{}", escape(m)));
     }
+    if !e.kind.is_empty() {
+        out.push(format!("X-FAMJAM-KIND:{}", e.kind));
+    }
+    if e.no_year {
+        out.push("X-FAMJAM-NOYEAR:1".into());
+    }
     out.extend(e.extra.iter().cloned());
+    for m in &e.alarms {
+        out.extend(alarm_lines(*m, &e.title));
+    }
     out.push("END:VEVENT".into());
     out
 }

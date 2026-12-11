@@ -12,6 +12,7 @@
     "dialog:allow-ask",
     "dialog:allow-message",
     "opener:default",
+    "notification:default",
     {
       "identifier": "opener:allow-open-path",
       "allow": [{ "path": "**" }]
