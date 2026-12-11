@@ -1,5 +1,7 @@
-import { CalendarDays, FileText, Image as ImageIcon, Upload, X } from "lucide-react";
+import { CalendarDays, FileText, Receipt, Image as ImageIcon, Upload, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { money, statusOf } from "../lib/bills";
+import { useBills } from "../lib/billsStore";
 import { HistoryList } from "../components/HistoryList";
 import { memberColor, upcoming } from "../components/MiniCalendar";
 import { formatDay, isIcs, todayStr, whenText } from "../lib/calendar";
@@ -11,6 +13,39 @@ import { kindOf } from "../lib/files";
 import { bytes, fileName, greeting } from "../lib/format";
 import { useActiveProfile, useStore } from "../lib/store";
 import { TOOLS, suggestTools, toolById } from "../tools/registry";
+
+function BillsCard() {
+  const doc = useBills((s) => s.doc);
+  const setView = useStore((s) => s.setView);
+  const today = todayStr();
+  const list = doc.bills
+    .filter((b) => !b.archived)
+    .map((b) => ({ b, st: statusOf(b, today) }))
+    .filter((r) => r.st.due && r.st.days !== null && r.st.days <= 14)
+    .sort((a, c) => a.st.due!.localeCompare(c.st.due!))
+    .slice(0, 4);
+  if (!list.length) return null;
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-panel px-5 py-4" data-testid="home-bills">
+      <div className="flex items-center gap-2">
+        <Receipt size={16} className="text-warn" />
+        <h2 className="flex-1 text-[14px] font-semibold">Bills due soon</h2>
+        <button className="text-xs text-muted hover:text-text" onClick={() => setView({ name: "bills" })}>Open bills</button>
+      </div>
+      <ul className="mt-2 grid gap-x-6 gap-y-1 md:grid-cols-2">
+        {list.map(({ b, st }) => (
+          <li key={b.id} className="flex items-center gap-2.5 py-1 text-sm">
+            <span className={st.status === "overdue" ? "w-24 shrink-0 text-xs font-semibold text-danger" : "w-24 shrink-0 text-xs font-semibold text-accent"}>
+              {st.status === "overdue" ? "Overdue" : st.days === 0 ? "Today" : formatDay(st.due!, { weekday: "short", day: "numeric", month: "short" })}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{b.name}</span>
+            <span className="shrink-0 text-xs text-faint">{money(b.amount, doc.currency)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function Home() {
   const profile = useActiveProfile();
@@ -116,6 +151,8 @@ export default function Home() {
             </ul>
           )}
         </div>
+
+        <BillsCard />
 
         {/* Drop area */}
         <div className="mt-6">

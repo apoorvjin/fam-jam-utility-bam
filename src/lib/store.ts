@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { call, on, revealPath, type DoneEvent, type HistoryEntry, type Outcome, type ProgressEvent } from "./api";
 import type { ResizeSettings } from "./presets";
-import { calApi, type CalEvent } from "./calendar";
+import { calApi, type CalEvent, type CalSource } from "./calendar";
 
 export type Profile = { id: string; name: string; emoji: string; color: string };
 export type CustomPreset = { id: string; profileId: string; name: string; settings: ResizeSettings };
@@ -50,6 +50,7 @@ export type View =
   | { name: "recent" }
   | { name: "category"; category: "pdf" | "photo" | "create" }
   | { name: "tool"; tool: string; presetId?: string; key: number }
+  | { name: "bills" }
   | { name: "settings" }
   | { name: "calendar"; date?: string; key?: number };
 
@@ -71,7 +72,10 @@ type Store = {
   dragging: boolean;
   /** Family calendar events. */
   events: CalEvent[];
+  /** Subscriptions, holiday packs and the bills feed. */
+  sources: CalSource[];
   setEvents: (events: CalEvent[]) => void;
+  setCalendar: (c: { events: CalEvent[]; sources: CalSource[] }) => void;
   openCalendar: (date?: string, files?: string[]) => void;
   setDragging: (v: boolean) => void;
   init: () => Promise<void>;
@@ -98,7 +102,9 @@ export const useStore = create<Store>((set, get) => ({
   paletteOpen: false,
   dragging: false,
   events: [],
+  sources: [],
   setEvents: (events) => set({ events }),
+  setCalendar: (c) => set({ events: c.events, sources: c.sources }),
   openCalendar: (date, files) =>
     set((s) => ({
       // Stay on the same page (keeping its panels) unless files are handed over.
@@ -117,7 +123,7 @@ export const useStore = create<Store>((set, get) => ({
     if (!prefs.profiles.some((p) => p.id === prefs.activeProfile)) prefs.activeProfile = prefs.profiles[0].id;
     set({ prefs, ready: true });
     await get().refreshHistory();
-    calApi.load().then((events) => set({ events })).catch(() => {});
+    calApi.state().then((c) => set({ events: c.events, sources: c.sources })).catch(() => {});
     on<ProgressEvent>("job://progress", (e) =>
       set((s) => ({ jobs: { ...s.jobs, [e.id]: { status: "running", fraction: e.fraction, message: e.message } } })),
     );

@@ -19,6 +19,27 @@ export type CalEvent = {
   extra: string[];
   created: number;
   modified: number;
+  /** Reminders: minutes before the start (negative = after the start; -540 on an all-day event is 9 am that day). */
+  alarms: number[];
+  /** "birthday" | "anniversary" | "bill" | "holiday" | "" */
+  kind: string;
+  /** Birthday with no known year. */
+  noYear: boolean;
+  /** Empty for your own events; otherwise the id of the source that keeps it up to date (read-only). */
+  source: string;
+};
+
+export type CalSource = {
+  id: string;
+  kind: "url" | "holidays" | "bills";
+  name: string;
+  url: string | null;
+  member: string | null;
+  alarms: number[];
+  lastSync: number;
+  lastError: string | null;
+  count: number;
+  config: any;
 };
 
 /** One appearance of an event on the calendar (a repeating event has many). */
@@ -50,6 +71,10 @@ export const blankEvent = (day: string): CalEvent => ({
   extra: [],
   created: 0,
   modified: 0,
+  alarms: [],
+  kind: "",
+  noYear: false,
+  source: "",
 });
 
 export const eventKey = (e: CalEvent) => (e.recurrenceId ? `${e.uid}#${e.recurrenceId}` : e.uid);
@@ -278,13 +303,27 @@ export type ImportResult = { report: ImportReport; summary: string; events: CalE
 export type ExportReport = { added: number; updated: number; unchanged: number; removed: number; keptInFile: number; newerInFile: number; total: number };
 export type ExportResult = { report: ExportReport; summary: string; path: string };
 
+export type SyncResult = { report: { added: number; updated: number; unchanged: number; removed: number }; summary: string; events: CalEvent[]; sources: CalSource[]; notModified: boolean };
+export type RefreshResult = { messages: string[]; errors: string[]; events: CalEvent[]; sources: CalSource[] };
+export type CalState = { events: CalEvent[]; sources: CalSource[] };
+export type ExportOptions = { includeBills?: boolean; includeSubscribed?: boolean };
+
 export const calApi = {
   load: () => (isDesktop ? call<CalEvent[]>("cal_load") : Promise.resolve(mockEvents())),
+  state: () => (isDesktop ? call<CalState>("cal_state") : Promise.resolve({ events: mockEvents(), sources: mockSources })),
   save: (event: CalEvent) => (isDesktop ? call<CalEvent[]>("cal_save", { event }) : Promise.resolve(mockSave(event))),
   remove: (key: string) => (isDesktop ? call<CalEvent[]>("cal_delete", { key }) : Promise.resolve(mockDelete(key))),
   importFile: (path: string, member: string | null, profile: string) => call<ImportResult>("cal_import", { path, member, profile }),
+  importPeople: (path: string, member: string | null, alarms: number[], profile: string) => call<ImportResult>("cal_import_people", { path, member, alarms, profile }),
   undoImport: () => call<CalEvent[]>("cal_undo_import"),
-  exportFile: (path: string, member: string | null, name: string | null, profile: string) => call<ExportResult>("cal_export", { path, member, name, profile }),
+  exportFile: (path: string, member: string | null, name: string | null, profile: string, o: ExportOptions = {}) =>
+    call<ExportResult>("cal_export", { path, member, name, profile, includeBills: !!o.includeBills, includeSubscribed: !!o.includeSubscribed }),
+  syncSource: (source: Partial<CalSource> & { id: string; kind: "holidays" | "bills"; name: string }, events: CalEvent[]) =>
+    isDesktop ? call<SyncResult>("cal_sync_source", { source, events }) : Promise.resolve(mockSync(source as CalSource, events)),
+  removeSource: (id: string) => (isDesktop ? call<CalState>("cal_remove_source", { id }) : Promise.resolve(mockRemoveSource(id))),
+  updateSource: (id: string, name: string | null, member: string | null, alarms: number[] | null) => call<CalState>("cal_source_update", { id, name, member, alarms }),
+  subAdd: (url: string, name: string | null, member: string | null, alarms: number[], profile: string) => call<SyncResult>("cal_sub_add", { url, name, member, alarms, profile }),
+  subRefresh: (id: string | null, profile: string, quiet = false) => call<RefreshResult>("cal_sub_refresh", { id, profile, quiet }),
 };
 
 export const isIcs = (p: string) => /\.(ics|ical|ifb|icalendar)$/i.test(p);
@@ -302,6 +341,20 @@ function mockEvents(): CalEvent[] {
     e("Goa trip", addDays(t, 12), { end: addDays(t, 16) }),
   ];
   return mock;
+}
+let mockSources: CalSource[] = [];
+function mockSync(src: CalSource, events: CalEvent[]): SyncResult {
+  const prefix = `${src.id}|`;
+  const keep = mockEvents().filter((e) => !e.uid.startsWith(prefix));
+  const mapped = events.map((e) => ({ ...e, uid: prefix + e.uid, source: src.id }));
+  mock = [...keep, ...mapped];
+  mockSources = [...mockSources.filter((s) => s.id !== src.id), { ...src, count: mapped.length, lastSync: Date.now(), lastError: null, url: null, member: src.member ?? null, alarms: src.alarms ?? [], config: src.config ?? {} }];
+  return { report: { added: mapped.length, updated: 0, unchanged: 0, removed: 0 }, summary: `Updated ${src.name}`, events: mock, sources: mockSources, notModified: false };
+}
+function mockRemoveSource(id: string): CalState {
+  mock = mockEvents().filter((e) => e.source !== id);
+  mockSources = mockSources.filter((s) => s.id !== id);
+  return { events: mock, sources: mockSources };
 }
 function mockSave(ev: CalEvent): CalEvent[] {
   const list = mockEvents();
