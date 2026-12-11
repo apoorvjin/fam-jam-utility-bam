@@ -179,6 +179,12 @@ export async function pickFiles(kind: "pdf" | "image" | "calendar" | "contacts" 
 
 /** "Save as" dialog. Returns the chosen path or null. */
 export async function pickSavePath(defaultName: string, filter: { name: string; extensions: string[] }): Promise<string | null> {
+  // Test hook: the end-to-end tests cannot click a native "Save as" window, so they name the file in advance.
+  const preset = (window as unknown as { __fjubSavePath?: string }).__fjubSavePath;
+  if (preset) {
+    (window as unknown as { __fjubSavePath?: string }).__fjubSavePath = undefined;
+    return preset;
+  }
   if (!isDesktop) return `/Users/you/Documents/${defaultName}`;
   const { save } = await import("@tauri-apps/plugin-dialog");
   return (await save({ defaultPath: defaultName, filters: [filter] })) ?? null;

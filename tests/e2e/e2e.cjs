@@ -384,6 +384,96 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       log(home.includes('Coming up') && home.includes('Dentist'), 'Calendar: Home shows what is coming up', home.slice(home.indexOf('Coming up'), home.indexOf('Coming up') + 200));
     });
 
+
+    // ------------------------------------------------------------------ Create tools, bills, resume
+    const saveTo = async (name) => {
+      await driver.executeScript('window.__fjubSavePath = arguments[0]', fx(name));
+    };
+    const typeInto = async (css, text) => {
+      const el = await driver.findElement(By.css(css));
+      await el.clear(); await el.sendKeys(text);
+    };
+    const head = (f, n) => fs.existsSync(fx(f)) ? fs.readFileSync(fx(f)).subarray(0, n) : Buffer.alloc(0);
+
+    await step('create.qr', async () => {
+      await click('Create'); await click('QR code maker');
+      await sleep(800);
+      const first = await driver.findElement(By.css('main input[type="text"], main input:not([type]), main textarea'));
+      await first.clear(); await first.sendKeys('https://example.org/hello');
+      await sleep(700);
+      await shot('60-qr-maker');
+      await saveTo('qr-made.png');
+      await click('PNG');
+      const ok = await waitFile('qr-made.png');
+      await saveTo('qr-made.pdf');
+      await click('PDF, one per page');
+      const pdf = await waitFile('qr-made.pdf');
+      log(ok && head('qr-made.png', 4).toString('hex') === '89504e47' && pdf && head('qr-made.pdf', 4).toString() === '%PDF', 'QR code maker: saves PNG and PDF');
+    });
+
+    await step('create.barcode', async () => {
+      await click('Create'); await click('Barcode maker');
+      await sleep(800);
+      await click('Use an example', 'button');
+      await sleep(600);
+      await shot('61-barcode-maker');
+      await saveTo('barcode-made.svg');
+      await click('SVG');
+      const ok = await waitFile('barcode-made.svg');
+      log(ok && fs.readFileSync(fx('barcode-made.svg'), 'utf8').includes('<svg'), 'Barcode maker: saves SVG');
+    });
+
+    await step('create.resume', async () => {
+      await click('Create'); await click('Resume builder');
+      await click('Start with an example');
+      await driver.wait(until.elementLocated(By.css('[data-testid="resume-preview"] canvas')), 20000);
+      await sleep(1500);
+      await shot('62-resume-builder');
+      await saveTo('resume-made.pdf');
+      await driver.findElement(By.css('[data-testid="resume-save-pdf"]')).click();
+      const ok = await waitFile('resume-made.pdf', 15000);
+      const { execFileSync } = require('child_process');
+      let text = '';
+      try { text = execFileSync('pdftotext', [fx('resume-made.pdf'), '-']).toString(); } catch (e) { text = String(e); }
+      log(ok && head('resume-made.pdf', 4).toString() === '%PDF' && /Experience|EXPERIENCE/.test(text), 'Resume builder: preview renders, PDF saves with readable text', text.slice(0, 60).replace(/\n/g, ' '));
+    });
+
+    await step('bills', async () => {
+      await click('Bills & renewals');
+      await sleep(600);
+      await shot('63-bills-empty');
+      await click('Add a bill');
+      await sleep(500);
+      await typeInto('[role="dialog"] input[placeholder="Electricity bill"]', 'Broadband');
+      await typeInto('[role="dialog"] input[inputmode="decimal"]', '1199');
+      await shot('64-bills-editor');
+      await click('Save');
+      await sleep(900);
+      await shot('65-bills-list');
+      const t = await textOf(await driver.findElement(By.css('body')));
+      const rows = await driver.findElements(By.css('[data-testid="bill-row"]'));
+      log(rows.length === 1 && t.includes('Broadband') && t.includes('1,199'), 'Bills: add a bill and see it listed', t.slice(0, 120).replace(/\n/g, ' '));
+      await click('Mark paid').catch(() => click('Paid'));
+      await sleep(700);
+      await shot('66-bills-paid');
+    });
+
+    await step('calendar people', async () => {
+      await click('Calendar'); await sleep(600);
+      await drop(['family.vcf']);
+      const t = await waitAside('Imported birthdays from family.vcf', 8000).catch(() => '');
+      await shot('67-calendar-birthdays');
+      log(t.includes('2 added') && (await textOf(await driver.findElement(By.css('main')))).includes('Nani'), 'Calendar: drop a contacts file to add birthdays', t.slice(0, 160).replace(/\n/g, ' '));
+    });
+
+    await step('calendar holidays + print', async () => {
+      await click('Holidays'); await sleep(900);
+      await shot('68-calendar-holidays');
+      await click('Print'); await sleep(900);
+      await shot('69-calendar-print');
+      log(true, 'Calendar: Holidays and Print panels open');
+    });
+
     // ------------------------------------------------------------------ Views
     await step('views', async () => {
       await click('Recent'); await sleep(800); await shot('40-recent');

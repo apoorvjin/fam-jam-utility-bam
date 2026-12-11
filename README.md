@@ -40,12 +40,27 @@ It works on Windows, macOS and Linux, and everything happens **on your own compu
 | Remove location | Remove GPS location and other hidden details. JPG and PNG lose no quality |
 | Rename photos | Batch rename with patterns like `Goa_2026_{n}` or `{date}_{n}`, in the order the photos were taken |
 
+**Create**
+
+| Tool | What it does |
+|---|---|
+| QR code maker | Wi-Fi, web links, contacts, UPI payments, WhatsApp, email and more. Save as PNG, SVG or PDF, or print a sheet of many codes |
+| Barcode maker | Code 128, EAN-13/8, UPC-A, ITF, Codabar and more, with check digits worked out for you. PNG, SVG or a label sheet |
+| Resume builder | A clean one-column resume with three designs and a live preview. It checks dates, gaps, wording and unsupported characters, and saves a PDF that applicant-tracking software reads correctly. Several resumes can be kept |
+
+**Bills & renewals** (in the sidebar): rent, electricity, subscriptions, insurance and fees with due dates, repeats (month-ends handled), autopay, a payment history and spending summaries. Bills show on the calendar with reminders, and export to CSV.
+
 **Family calendar**
 
 - **Calendar in the left pane:** a month view with coloured dots for each person's events, plus the next thing coming up. Click a day to open the full calendar.
 - **Full calendar:** a month grid, a list of each day's events and an event editor (all-day or timed, repeating, who it's for, where, notes). Filter by family member. Home shows what's coming up.
 - **Import (.ics) works as an update:** events from Google, Apple or Outlook calendars or school calendars are matched by their calendar ID. Matching events are updated, new ones are added, and nothing is duplicated. Importing the same file again changes nothing. Your own newer edits are kept, events you deleted stay deleted, and you can undo the last import.
 - **Export (.ics) works as an update too:** exporting to an existing file merges into it. Changed events are updated, deleted ones are removed, new ones are added, and events added to the file by another app are kept. A second export of an unchanged calendar leaves the file byte-for-byte the same. You can also export just one person's events.
+- **Reminders:** each event can have reminders. They show as an in-app notice and a desktop notification, with snooze. They only fire while the app is open.
+- **Birthdays and anniversaries:** import from a contacts file (.vcf or .csv, also by dropping it on the Calendar) or add people by hand. They repeat every year.
+- **Holidays:** national and regional holiday packs for many countries. Note that the built-in India data has only the fixed national holidays, not festivals that follow the lunar calendar. Follow a holiday .ics feed for those.
+- **Follow a calendar:** subscribe to a read-only web calendar (an .ics or webcal link). It refreshes on its own and mirrors the source exactly.
+- **Print:** month, week or whole-year calendars as a PDF.
 - Every import and export shows what changed (added / updated / unchanged / removed) and is logged in Recent. Reminders, attendees and other details in imported calendars are kept when exporting.
 
 **For the family**
@@ -121,13 +136,13 @@ The sidebar, search and Home suggestions pick it up automatically.
 ### Tests
 
 ```bash
-cargo test --workspace          # 55 engine tests: PDF and photo operations, calendar import/export merging, time zones
-npm test                        # 26 interface tests: page ranges, sizes, presets, crop maths, calendar dates and repeat rules
+cargo test --workspace          # 71 tests: PDF and photo operations, calendar merging, reminders, subscriptions, vCard
+npm test                        # 146 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks
 npm run build                   # type-check and build the interface
-tests/e2e/run.sh                # 32 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
+tests/e2e/run.sh                # 38 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
 ```
 
-The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all 19 tools, runs each one, and checks the files it writes. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
+The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all the PDF and photo tools, runs each one, and checks the files it writes. It also makes a QR code, a barcode and a resume PDF, adds a bill and imports birthdays. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
 
 Every push runs all of them in GitHub Actions. See **[docs/FEATURES.md](docs/FEATURES.md)** for a screenshot of every tool before and after it runs.
 
@@ -137,5 +152,8 @@ Every push runs all of them in GitHub Actions. See **[docs/FEATURES.md](docs/FEA
 - “Sign PDF” places a picture of a signature. It is not a certified digital signature.
 - Compression shrinks the photos inside PDFs (JPEG, plain RGB and greyscale). PDFs that are mostly text or vector drawings only get the lossless tidy-up.
 - WebP output is lossless.
+- Reminders only fire while the app is open.
+- The resume builder supports Latin-script text. Hindi and other complex scripts are flagged as unsupported rather than printed wrongly. There is no Word export yet.
+- Phone sync for the calendar is not included. Use .ics import and export.
 
 See [PLAN.md](PLAN.md) for the roadmap, including OCR, white-background passport photos and a scan cleaner.

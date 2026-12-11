@@ -52,3 +52,8 @@ open(FX+"/school.ics", "w", newline="").write(ics([WINTER, ptm(4, "20260101T0000
 open(FX+"/school_v2.ics", "w", newline="").write(ics([WINTER, ptm(5, "20300101T000000Z"), SWIM, SPORTS, SCIENCE], "School"))
 PHONE = "BEGIN:VEVENT\r\nUID:phone-1\r\nDTSTART:%sT190000Z\r\nDTEND:%sT200000Z\r\nSUMMARY:Book club (added on phone)\r\nEND:VEVENT\r\n" % (d(7), d(7))
 open(FX+"/Family.ics", "w", newline="").write(ics([PHONE], "Family"))
+
+# contacts with birthdays (dropped on the Calendar)
+open(FX+"/family.vcf", "w", newline="").write(
+    "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Nani Devi\r\nBDAY:1950-%s\r\nEND:VCARD\r\n"
+    "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Kabir Rao\r\nBDAY:--%s\r\nEND:VCARD\r\n" % (T.strftime("%m-%d"), (T + timedelta(days=3)).strftime("%m%d")))

@@ -49,6 +49,7 @@ export default function CalendarView({ date }: { date?: string }) {
   const [busy, setBusy] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
+  const [dropped, setDropped] = useState<{ id: number; paths: string[] } | undefined>();
 
   // Follow the sidebar calendar.
   useEffect(() => {
@@ -156,6 +157,12 @@ export default function CalendarView({ date }: { date?: string }) {
   const panelRef = useRef(panel);
   panelRef.current = panel;
   useDropTarget((paths) => {
+    const people = paths.filter((p) => /\.(vcf|csv)$/i.test(p));
+    if (people.length) {
+      setPanel({ kind: "people" });
+      setDropped({ id: Date.now(), paths: people });
+      if (people.length === paths.length) return;
+    }
     const ics = paths.filter(isIcs);
     if (!ics.length) {
       setError("Only calendar files (.ics) can be dropped here.");
@@ -305,7 +312,7 @@ export default function CalendarView({ date }: { date?: string }) {
           )}
           {panel.kind === "subscribe" && <SubscribePanel ctx={ctx} />}
           {panel.kind === "holidays" && <HolidaysPanel ctx={ctx} />}
-          {panel.kind === "people" && <PeoplePanel ctx={ctx} />}
+          {panel.kind === "people" && <PeoplePanel ctx={ctx} dropped={dropped} />}
           {panel.kind === "print" && <PrintPanel ctx={ctx} />}
           {panel.kind === "import" && (
             <Section title="Import a calendar" actions={<CloseButton onClick={() => setPanel({ kind: "day" })} />}>

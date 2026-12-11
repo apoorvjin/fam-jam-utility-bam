@@ -190,6 +190,34 @@ A month calendar sits in the left pane, and the full calendar opens from it. Imp
 | **Home: Coming up** | **A day's events** |
 | ![](screenshots/57-home-coming-up.png) | ![](screenshots/52-calendar-day.png) |
 
+### Calendar upgrades
+
+| Birthdays from a contacts file (and a bill on its due day) | Holiday packs |
+|---|---|
+| ![](screenshots/67-calendar-birthdays.png) | ![](screenshots/68-calendar-holidays.png) |
+| **Print a month, week or year as PDF** | |
+| ![](screenshots/69-calendar-print.png) | |
+
+## Create: QR codes, barcodes and resumes
+
+| QR code maker | Barcode maker |
+|---|---|
+| ![](screenshots/60-qr-maker.png) | ![](screenshots/61-barcode-maker.png) |
+
+| Resume builder (live preview, checks on the right) |
+|---|
+| ![](screenshots/62-resume-builder.png) |
+
+## Bills & renewals
+
+| No bills yet | Adding a bill |
+|---|---|
+| ![](screenshots/63-bills-empty.png) | ![](screenshots/64-bills-editor.png) |
+| **The list, with what's due** | **After marking it paid** |
+| ![](screenshots/65-bills-list.png) | ![](screenshots/66-bills-paid.png) |
+
+Bills also appear on the calendar, with reminders.
+
 ## Recent, family members and themes
 
 | Recent (everything you've made) | Home after a day's work |

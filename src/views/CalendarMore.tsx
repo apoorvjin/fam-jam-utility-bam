@@ -208,7 +208,7 @@ export function HolidaysPanel({ ctx }: { ctx: Ctx }) {
 }
 
 // ----------------------------------------------------------------- birthdays & anniversaries
-export function PeoplePanel({ ctx }: { ctx: Ctx }) {
+export function PeoplePanel({ ctx, dropped }: { ctx: Ctx; /** Contact files dropped on the window while this panel was closed or open. */ dropped?: { id: number; paths: string[] } }) {
   const events = useStore((s) => s.events);
   const setEvents = useStore((s) => s.setEvents);
   const allDayTime = useStore((s) => s.prefs.reminders.allDayTime);
@@ -236,15 +236,21 @@ export function PeoplePanel({ ctx }: { ctx: Ctx }) {
       setDate("");
     }
   };
-  const importFile = async () => {
-    const [p] = await pickFiles("contacts", false);
-    if (!p) return;
+  const importPath = async (p: string) => {
     const r = await ctx.run(() => calApi.importPeople(p, member || null, alarms, ctx.profileId));
     if (r) {
       setEvents(r.events);
       setResult(r);
     }
   };
+  const importFile = async () => {
+    const [p] = await pickFiles("contacts", false);
+    if (p) await importPath(p);
+  };
+  useEffect(() => {
+    if (dropped?.paths.length) void (async () => { for (const p of dropped.paths) await importPath(p); })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dropped?.id]);
   const toggleRemind = (i: number) => setRemind((x) => (x.includes(i) ? x.filter((y) => y !== i) : [...x, i]));
 
   return (
@@ -262,7 +268,7 @@ export function PeoplePanel({ ctx }: { ctx: Ctx }) {
 
       <div className="space-y-2 rounded-2xl border border-line bg-card p-4">
         <div className="text-[13px] font-semibold">From contacts</div>
-        <p className="text-xs leading-relaxed text-muted">Export your contacts as <b>.vcf</b> (iPhone: Contacts → Export vCard; Google Contacts → Export → vCard) or use a <b>.csv</b> with Name and Birthday columns. Importing again only updates names and dates; your reminders and changes stay.</p>
+        <p className="text-xs leading-relaxed text-muted">Export your contacts as <b>.vcf</b> (iPhone: Contacts → Export vCard; Google Contacts → Export → vCard) or use a <b>.csv</b> with Name and Birthday columns. You can also drop the file on the window. Importing again only updates names and dates; your reminders and changes stay.</p>
         <Button className="w-full" disabled={ctx.busy} icon={<Upload size={16} />} onClick={importFile}>Choose a contacts file…</Button>
         {result && (
           <div className="space-y-1.5 text-[13px]">
