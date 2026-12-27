@@ -54,6 +54,7 @@ export type View =
   | { name: "category"; category: "pdf" | "photo" | "create" }
   | { name: "tool"; tool: string; presetId?: string; key: number }
   | { name: "bills" }
+  | { name: "invites"; key?: number }
   | { name: "settings" }
   | { name: "calendar"; date?: string; key?: number };
 
@@ -183,6 +184,4 @@ export function currentOutDir(): string | null {
   return prefs.outputMode === "folder" && prefs.outputFolder ? prefs.outputFolder : null;
 }
 
-export function newId(): string {
-  return Math.random().toString(36).slice(2, 10);
-}
+export { newId } from "./ids";

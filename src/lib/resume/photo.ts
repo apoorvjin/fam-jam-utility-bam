@@ -1,17 +1,22 @@
 import { readFileBytes } from "../api";
 import { ext } from "../format";
 
-/** A picture from disk → a small portrait JPEG (4:5, 300×375) as a data URL, cropped from the middle. */
-export async function loadPhoto(path: string): Promise<string> {
+/** Any picture the app can open, iPhone photos included. */
+export async function openPicture(path: string): Promise<ImageBitmap> {
   const data = await readFileBytes(path);
   let blob = new Blob([data as BlobPart]);
   if (["heic", "heif"].includes(ext(path))) {
     const { heicTo } = await import("heic-to/csp");
     blob = await heicTo({ blob, type: "image/jpeg", quality: 0.95 });
   }
-  const bmp = await createImageBitmap(blob).catch(() => {
+  return createImageBitmap(blob).catch(() => {
     throw new Error("That picture could not be opened. Try a JPG or PNG.");
   });
+}
+
+/** A picture from disk → a small portrait JPEG (4:5, 300×375) as a data URL, cropped from the middle. */
+export async function loadPhoto(path: string): Promise<string> {
+  const bmp = await openPicture(path);
   const W = 300;
   const H = 375;
   const want = W / H;

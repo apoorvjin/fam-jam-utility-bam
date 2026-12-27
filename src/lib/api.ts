@@ -203,6 +203,16 @@ export async function openPath(path: string) {
   await openPath(path);
 }
 
+/** A web page, chat or e-mail, in the person's own browser or app. */
+export async function openLink(url: string) {
+  // Test hook: the end-to-end tests check the link instead of leaving the app.
+  const seen = (window as unknown as { __fjubLinks?: string[] }).__fjubLinks;
+  if (seen) { seen.push(url); return; }
+  if (!isDesktop) { window.open(url, "_blank", "noopener"); return; }
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(url);
+}
+
 export async function revealPath(path: string) {
   if (!isDesktop) return;
   const { revealItemInDir } = await import("@tauri-apps/plugin-opener");

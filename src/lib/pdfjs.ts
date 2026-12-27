@@ -60,12 +60,7 @@ export function pageThumb(path: string, pageNo = 1, width = 220, password?: stri
   return p;
 }
 
-export async function canvasBytes(canvas: HTMLCanvasElement, type: "image/png" | "image/jpeg", quality = 0.92): Promise<Uint8Array> {
-  const blob: Blob = await new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not create image"))), type, quality),
-  );
-  return new Uint8Array(await blob.arrayBuffer());
-}
+export { canvasBytes } from "./canvas";
 
 /** Render PDF bytes (made in memory) to canvases, one per page, `width` pixels wide. */
 export async function renderPdfBytes(bytes: Uint8Array, width: number): Promise<HTMLCanvasElement[]> {
