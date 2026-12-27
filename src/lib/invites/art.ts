@@ -23,6 +23,33 @@ export const mix = (a: string, b: string, t: number) => { const x = parts(a); co
 export const lighter = (c: string, t: number) => mix(c, "#ffffff", t);
 export const darker = (c: string, t: number) => mix(c, "#000000", t);
 export const alpha = (c: string, a: number) => { const [r, g, b] = parts(c); return `rgba(${r},${g},${b},${a})`; };
+const light = (h: string) => { const [r, g, b] = parts(h).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/** Turn a colour around the wheel, keeping how light and how strong it looks (OKLCH). */
+export function turnHue(h: string, deg: number): string {
+  if (!deg) return h;
+  const [r, g, b] = parts(h).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b); const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b); const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s; const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s; const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const t = (deg * Math.PI) / 180; const co = Math.cos(t); const si = Math.sin(t);
+  // Some turned colours can't be shown on a screen: take strength away until they can.
+  for (let k = 1; k >= 0; k -= 0.05) {
+    const x = (A * co - B * si) * k; const y = (A * si + B * co) * k;
+    const p = (L + 0.3963377774 * x + 0.2158037573 * y) ** 3; const q = (L - 0.1055613458 * x - 0.0638541728 * y) ** 3; const u = (L - 0.0894841775 * x - 1.291485548 * y) ** 3;
+    const out = [4.0767416621 * p - 3.3077115913 * q + 0.2309699292 * u, -1.2684380046 * p + 2.6097574011 * q - 0.3413193965 * u, -0.0041960863 * p - 0.7034186147 * q + 1.707614701 * u];
+    if (k > 0.04 && out.some((v) => v < -0.002 || v > 1.002)) continue;
+    return `#${out.map((v) => { const c = Math.min(1, Math.max(0, v)); return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, "0"); }).join("")}`;
+  }
+  return h;
+}
+/** How well two colours stand apart: 1 (the same) to 21 (black on white). */
+export const contrast = (a: string, b: string) => { const x = light(a); const y = light(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** The same colour, made darker or lighter just enough to be read on this background. */
+export function legible(col: string, bg: string, least: number): string {
+  const lean = light(col) > light(bg) ? "#ffffff" : "#000000";
+  const to = contrast(lean, bg) >= least ? lean : lean === "#ffffff" ? "#000000" : "#ffffff";
+  for (let t = 0; t < 1; t += 0.05) { const c = mix(col, to, t); if (contrast(c, bg) >= least) return c; }
+  return to;
+}
 
 // ----------------------------------------------------------------- basics
 export function at(c: Ctx, x: number, y: number, turn: number, size: number, fn: () => void) {
@@ -45,10 +72,10 @@ export function roundRect(c: Ctx, x: number, y: number, w: number, h: number, r:
   c.arcTo(x + w, y, x + w, y + h, k); c.arcTo(x + w, y + h, x, y + h, k); c.arcTo(x, y + h, x, y, k); c.arcTo(x, y, x + w, y, k);
   c.closePath();
 }
-export function poly(c: Ctx, pts: number[][], fill: string) {
+export function poly(c: Ctx, pts: number[][], fill: string | CanvasGradient) {
   c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill();
 }
-export function stroke(c: Ctx, color: string, width: number, path: () => void) {
+export function stroke(c: Ctx, color: string | CanvasGradient, width: number, path: () => void) {
   c.beginPath(); path(); c.strokeStyle = color; c.lineWidth = width; c.lineCap = "round"; c.lineJoin = "round"; c.stroke();
 }
 export function shine(c: Ctx, x: number, y: number, r: number, inner: string, outer: string) {

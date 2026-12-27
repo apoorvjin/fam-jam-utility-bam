@@ -1,30 +1,26 @@
-import clsx from "clsx";
 import { Copy, PartyPopper, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { upcoming } from "../components/MiniCalendar";
-import { Button, IconButton, Notice, Segmented } from "../components/ui";
+import { Button, IconButton, Notice } from "../components/ui";
 import { dayOf, daysBetween, formatDay, todayStr } from "../lib/calendar";
-import { designById } from "../lib/invites/designs";
 import { countGuests } from "../lib/invites/guests";
-import { copyInvite, newInvite, title, type CardKind, type Invite } from "../lib/invites/model";
-import { occasionById, occasionOf, occasionsFor } from "../lib/invites/occasions";
+import { copyInvite, newInvite, shapeFor, title, type CardKind, type Invite, type Photo } from "../lib/invites/model";
+import { occasionById, occasionOf, wordingFor } from "../lib/invites/occasions";
 import { countdown } from "../lib/invites/share";
 import { useInvites } from "../lib/invites/store";
 import { useStore } from "../lib/store";
 import { CardCanvas } from "./invites/CardCanvas";
 import { Editor } from "./invites/Editor";
+import { Gallery } from "./invites/Gallery";
 
 export default function Invites() {
   const { doc, loaded, error, load, upsert, remove } = useInvites();
   const events = useStore((s) => s.events);
-  const [kind, setKind] = useState<CardKind>("invite");
-  const [occasion, setOccasion] = useState<string>("");
   const [open, setOpen] = useState<{ i: Invite; isNew: boolean } | null>(null);
   const [gone, setGone] = useState<Invite | null>(null);
   const today = todayStr();
   useEffect(() => { load(); }, [load]);
 
-  const list = useMemo(() => occasionsFor(kind), [kind]);
   const soon = useMemo(() => {
     const seen = new Set<string>();
     return upcoming(events, today, 60, 80).flatMap((o) => {
@@ -44,8 +40,8 @@ export default function Invites() {
 
   const start = (k: CardKind, occ: string, design: string, more: Partial<Invite> = {}) =>
     setOpen({ isNew: true, i: newInvite(k, occ, design, { ...(k === "invite" && { rsvpName: doc.from, rsvpPhone: doc.phone }), ...(k === "wish" && doc.sign && { words: { from: doc.sign } }), ...more }) });
-  const shown = occasion ? list.filter((o) => o.id === occasion) : list;
-  const cards = occasion && shown.length ? shown[0].designs.map((d) => ({ o: shown[0], d })) : shown.map((o) => ({ o, d: o.designs[0] }));
+  /** A card made from a picture of your own. */
+  const own = (k: CardKind, occ: string, photo: Photo) => start(k, occ, "classic", { photo: { ...photo, frame: "full" }, shape: shapeFor(photo) });
 
   return (
     <div className="h-full overflow-y-auto">
@@ -73,8 +69,8 @@ export default function Invites() {
                       <div className="truncate text-sm font-medium">{s.title}</div>
                       <div className="text-xs text-faint">{formatDay(s.day, { day: "numeric", month: "short" })} · {countdown(s.day, today)}</div>
                       <div className="mt-1.5 flex gap-3 text-xs font-medium text-accent">
-                        {o.invite?.length && <button className="hover:underline" onClick={() => start("invite", o.id, o.designs[0], { who: s.who, date: s.day })}>Invite</button>}
-                        {o.wish?.length && <button className="hover:underline" onClick={() => start("wish", o.id, o.designs[0], { who: s.who })}>Send wishes</button>}
+                        {o.invite?.length && <button className="hover:underline" onClick={() => start("invite", o.id, o.designs[0], { who: s.who, date: s.day, wording: wordingFor(o.id, "invite", s.title) })}>Invite</button>}
+                        {o.wish?.length && <button className="hover:underline" onClick={() => start("wish", o.id, o.designs[0], { who: s.who, wording: wordingFor(o.id, "wish", s.title) })}>Send wishes</button>}
                       </div>
                     </div>
                   </li>
@@ -108,36 +104,8 @@ export default function Invites() {
           </section>
         )}
 
-        <section className="mt-9">
-          <div className="flex items-center gap-4">
-            <h2 className="flex-1 text-xl font-bold tracking-tight">Make a new card</h2>
-            <Segmented value={kind} onChange={(k) => { setKind(k); if (occasion && !occasionById(occasion)[k]?.length) setOccasion(""); }} options={[{ value: "invite", label: "Invitations" }, { value: "wish", label: "Wishes" }]} />
-          </div>
-          <div className="mt-4 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Occasion">
-            {[{ id: "", label: "All", emoji: "" }, ...list].map((o) => (
-              <button key={o.id} role="radio" aria-checked={occasion === o.id} onClick={() => setOccasion(o.id)} className={clsx("h-8 rounded-full border px-3 text-[13px]", occasion === o.id ? "border-accent bg-accent-soft text-text" : "border-line text-muted hover:border-line-strong hover:text-text")}>{o.emoji} {o.label}</button>
-            ))}
-          </div>
-          <ul className="mt-5 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {cards.map(({ o, d }) => (
-              <li key={`${kind}${o.id}${d}`}>
-                <button className="group block w-full text-left" onClick={() => start(kind, o.id, d)} data-testid="design-card">
-                  <div className="overflow-hidden rounded-xl border border-line transition-transform group-hover:-translate-y-0.5 group-hover:border-line-strong">
-                    <CardCanvas invite={sample(kind, o.id, d, o.whoExample)} width={240} countryCode="91" label={`${o.label}, ${designById(d).name}`} />
-                  </div>
-                  <div className="mt-2 text-sm font-medium">{occasion ? designById(d).name : `${o.emoji} ${o.label}`}</div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Gallery start={start} own={own} />
       </div>
     </div>
   );
-}
-
-/** A filled-in example, so the thumbnails look like the real thing. */
-function sample(kind: CardKind, occasion: string, design: string, who = ""): Invite {
-  const year = +todayStr().slice(0, 4) + 1;
-  return { ...newInvite(kind, occasion, design, { who }), id: "sample", created: 0, updated: 0, ...(kind === "invite" ? { date: `${year}-03-20`, start: "18:00", venue: "Our home" } : { words: { from: "With love from all of us" } }) };
 }

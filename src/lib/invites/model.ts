@@ -6,7 +6,8 @@ import { occasionById, wordings, type Wording } from "./occasions";
 export type CardKind = "invite" | "wish";
 export type Shape = "portrait" | "square" | "story";
 export type FontId = "design" | "classic" | "script" | "brush" | "round" | "caps" | "clean";
-export type FrameShape = "design" | "circle" | "arch" | "rounded" | "polaroid";
+/** "full": the photo is the whole card, with the words on top. "top": it fills the upper half. */
+export type FrameShape = "design" | "circle" | "arch" | "rounded" | "polaroid" | "full" | "top";
 
 export const SHAPES: { value: Shape; label: string; hint: string; ratio: number }[] = [
   { value: "portrait", label: "Card", hint: "5 × 7, best for printing", ratio: 1.4 },
@@ -32,7 +33,18 @@ export type Guest = {
 /** A sticker or emoji placed on the card. x, y: 0–1 of the card; size: share of the card's width; turn in degrees. */
 export type Sticker = { id: string; art: string; x: number; y: number; size: number; turn: number };
 
-export type Photo = { data: string; w: number; h: number; zoom: number; panX: number; panY: number; frame: FrameShape; size: number };
+export type Photo = { data: string; w: number; h: number; zoom: number; panX: number; panY: number; frame: FrameShape; size: number;
+  // For a photo that fills the card. Cards saved before these existed don't have them.
+  /** 0–0.9: how much the photo is darkened (or lightened) so the words can be read. */
+  shade?: number;
+  tone?: "dark" | "light";
+  at?: "top" | "middle" | "bottom";
+  /** The picture is a finished card with its own words: show it as it is. */
+  asIs?: boolean;
+};
+
+/** Colours picked by hand, over the chosen palette. c0, c1…: the drawing colours. */
+export type OwnColours = Partial<Record<"bg" | "ink" | "head" | "accent" | "c0" | "c1" | "c2" | "c3" | "c4", string>>;
 
 export type WordKey = "kicker" | "headline" | "message" | "to" | "from";
 
@@ -42,6 +54,9 @@ export type Invite = {
   occasion: string;
   design: string;
   palette: number;
+  colours?: OwnColours;
+  /** −180…180: turns every colour of the palette around the colour wheel. */
+  hue?: number;
   shape: Shape;
   font: FontId;
   /** 0.8–1.25 */
@@ -155,6 +170,14 @@ export function timeLine(i: Invite): string {
 
 // ----------------------------------------------------------------- checks
 
+/** A new picture in place of the old one, shown the same way. */
+export const swapPhoto = (old: Photo | null, next: Photo): Photo => (old ? { ...next, frame: old.frame, size: old.size, shade: old.shade, tone: old.tone, at: old.at, asIs: old.asIs } : next);
+/** The card shape closest to a picture's own. */
+export const shapeFor = (p: Pick<Photo, "w" | "h">): Shape => SHAPES.reduce((a, b) => (Math.abs(Math.log(b.ratio / (p.h / p.w))) < Math.abs(Math.log(a.ratio / (p.h / p.w))) ? b : a)).value;
+
+/** The photo is a finished card, so none of our own words are drawn on it. */
+export const isAsIs = (i: Invite) => !!i.photo?.asIs && i.photo.frame === "full";
+
 export type Problem = { level: "fix" | "look"; text: string; field: string };
 
 export function checkInvite(i: Invite, today: string, fit?: { fits: boolean; smallest: number }): Problem[] {
@@ -177,6 +200,10 @@ export function checkInvite(i: Invite, today: string, fit?: { fits: boolean; sma
     if (i.qr === "rsvp" && i.rsvpPhone.replace(/\D/g, "").length < 7) add("fix", "rsvpPhone", "The reply QR code needs your phone number.");
     if (i.qr === "map" && !i.venue.trim() && !i.address.trim()) add("fix", "address", "The map QR code needs a place.");
   } else if (!word(i, "from").trim()) add("look", "from", "The card isn't signed. Add who it is from.");
+  if (isAsIs(i)) {
+    if (i.stickers.length === 0 && i.kind === "invite") add("look", "photo", "The picture is sent as it is. Check that its date and place match the ones here, which go in the message.");
+    return out;
+  }
   if (fit && !fit.fits) add("fix", "message", "There is more text than fits on the card. Shorten it, or remove the photo.");
   else if (fit && fit.smallest < 17) add("look", "message", "Some text is very small. Shorten the message to make it larger.");
   return out;

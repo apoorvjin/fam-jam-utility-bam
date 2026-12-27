@@ -1,6 +1,6 @@
 // Fits the words into the space a design leaves free. No drawing here: text widths come from a
 // `measure` function, so the same code runs in the app (canvas) and in tests.
-import { dateLine, dayText, isHindi, timeLine, word, type Invite, type WordKey } from "./model";
+import { dateLine, dayText, isAsIs, isHindi, timeLine, word, type Invite, type WordKey } from "./model";
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Role = "head" | "body" | "strong";
@@ -15,9 +15,11 @@ export type Look = {
   align: "top" | "middle" | "bottom";
   /** Share of the width used by the first and last lines, for designs that curve in at the top and bottom. */
   ends?: number;
+  /** Lines start at the left edge instead of being centred. */
+  across?: "left";
 };
 export type Field = WordKey | "date" | "start" | "venue" | "extra" | "rsvpName" | "qr" | "photo" | "rule";
-export type Line = { text: string; x: number; y: number; size: number; role: Role; tone: "ink" | "accent" | "soft"; spacing: number; field: Field };
+export type Line = { text: string; x: number; y: number; size: number; role: Role; tone: "ink" | "accent" | "soft"; spacing: number; field: Field; left?: boolean };
 export type Fitted = { lines: Line[]; photo: Box | null; qr: (Box & { caption: string }) | null; rules: Box[]; areas: { field: Field; box: Box }[]; fits: boolean; smallest: number; scale: number };
 export type Measure = (text: string, size: number, role: Role, spacing: number) => number;
 
@@ -95,9 +97,13 @@ export function blocksOf(i: Invite, look: Look, part: Part, photoRatio: number, 
     const plain = canSpace(t);
     out.push({ kind: "text", field, text: t, size: 32, role: "body", tone: "ink", lead: 1.36, gap: 20, ...b, spacing: plain ? (b.spacing ?? 0) : 0 });
   };
+  if (isAsIs(i) && part !== "inside") {
+    if (qrCaption) out.push({ kind: "qr", size: 185, caption: qrCaption, gap: 0 });
+    return out;
+  }
   const upper = (s: string, yes: boolean) => (yes && canSpace(s) ? s.toLocaleUpperCase() : s);
   if (part !== "inside") {
-    if (i.photo) out.push({ kind: "photo", w: 430 * i.photo.size, h: 430 * i.photo.size * photoRatio, gap: 0 });
+    if (i.photo && i.photo.frame !== "full" && i.photo.frame !== "top") out.push({ kind: "photo", w: 430 * i.photo.size, h: 430 * i.photo.size * photoRatio, gap: 0 });
     const kicker = word(i, "kicker");
     text("kicker", upper(kicker, look.kickerUpper), { size: look.kickerUpper && canSpace(kicker) ? 28 : 38, role: "strong", tone: "accent", spacing: look.kickerSpacing, gap: 34, narrow: look.ends });
     const head = word(i, "headline");
@@ -136,6 +142,9 @@ const MIN_SCALE = 0.42;
 /** Largest size at which everything fits the box; sizes are shared so the card keeps its proportions. */
 export function fitCard(i: Invite, box: Box, look: Look, measure: Measure, o: { part?: Part; photoRatio?: number; qrCaption?: string } = {}): Fitted {
   const blocks = blocksOf(i, look, o.part ?? "all", o.photoRatio ?? 1, o.qrCaption ?? "");
+  const left = look.across === "left";
+  /** Where something this wide starts. */
+  const from = (w: number) => (left ? box.x : box.x + (box.w - w) / 2);
   const attempt = (s: number) => {
     let y = 0;
     let tooWide = false;
@@ -148,15 +157,15 @@ export function fitCard(i: Invite, box: Box, look: Look, measure: Measure, o: { 
       if (n) y += b.gap * s;
       if (b.kind === "photo") {
         const k = Math.min(s, box.w / b.w);
-        photo = { x: box.x + (box.w - b.w * k) / 2, y, w: b.w * k, h: b.h * k };
+        photo = { x: from(b.w * k), y, w: b.w * k, h: b.h * k };
         areas.push({ field: "photo", box: photo });
         y += b.h * k;
       } else if (b.kind === "rule") {
-        rules.push({ x: box.x + box.w / 2 - 90 * s, y, w: 180 * s, h: 12 * s });
+        rules.push({ x: from(180 * s), y, w: 180 * s, h: 12 * s });
         y += 12 * s;
       } else if (b.kind === "qr") {
         const z = Math.max(b.size * s, 120); // smaller than this and phones struggle to read it
-        qr = { x: box.x + (box.w - z) / 2, y, w: z, h: z, caption: b.caption };
+        qr = { x: from(z), y, w: z, h: z, caption: b.caption };
         areas.push({ field: "qr", box: { x: qr.x, y, w: z, h: z } });
         y += z + 34 * Math.max(s, 0.7);
       } else {
@@ -176,10 +185,10 @@ export function fitCard(i: Invite, box: Box, look: Look, measure: Measure, o: { 
         for (const r of rows) {
           const w = measure(r, size, b.role, spacing);
           widest = Math.max(widest, w);
-          if (r) lines.push({ text: r, x: box.x + box.w / 2, y: y + size * (b.lead * 0.5 + 0.32), size, role: b.role, tone: b.tone, spacing, field: b.field });
+          if (r) lines.push({ text: r, x: left ? box.x : box.x + box.w / 2, y: y + size * (b.lead * 0.5 + 0.32), size, role: b.role, tone: b.tone, spacing, field: b.field, ...(left && { left }) });
           y += size * b.lead;
         }
-        areas.push({ field: b.field, box: { x: box.x + (box.w - widest) / 2, y: top, w: widest, h: y - top } });
+        areas.push({ field: b.field, box: { x: from(widest), y: top, w: widest, h: y - top } });
       }
     });
     return { h: y, lines, rules, areas, photo: photo as Box | null, qr: qr as Fitted["qr"], tooWide };

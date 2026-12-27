@@ -1,28 +1,13 @@
 // Occasions, the designs that suit them, and ready-made wording. "{name}" is filled in with who the card is for.
 import type { CardKind } from "./model";
+import { w, type Occasion, type Wording } from "./occasionKit";
+import { MORE } from "./occasionsMore";
+export { GROUPS, type GroupId, type Occasion, type Wording } from "./occasionKit";
 
-export type Wording = { kicker: string; headline: string; message: string; to?: string; from?: string; lang?: "hi" };
-export type Occasion = {
-  id: string;
-  label: string;
-  emoji: string;
-  /** What the "who" box is called, or "" when the card isn't about one person. */
-  who: string;
-  whoExample?: string;
-  /** Best designs first. */
-  designs: string[];
-  invite?: Wording[];
-  wish?: Wording[];
-  /** Calendar titles this occasion matches. */
-  match?: RegExp;
-};
-
-const w = (kicker: string, headline: string, message: string, lang?: "hi"): Wording => ({ kicker, headline, message, lang });
-
-export const OCCASIONS: Occasion[] = [
+const FIRST: Occasion[] = [
   {
-    id: "birthday", label: "Birthday", emoji: "🎂", who: "Whose birthday", whoExample: "Riya",
-    designs: ["balloons", "confetti", "cake", "gatsby", "bloom", "snapshot", "sunshine"],
+    id: "birthday", group: "birthdays", label: "Birthday", emoji: "🎂", who: "Whose birthday", whoExample: "Riya",
+    designs: ["balloons", "confetti", "cake", "number", "gatsby", "disco", "bold", "bloom", "music", "butterflies", "snapshot", "sunshine", "terrazzo"],
     match: /birthday|b'?day|जन्मदिन/i,
     invite: [
       w("You're invited to", "{name}'s Birthday Party", "Come for cake, games and good company."),
@@ -38,8 +23,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "kids", label: "Kids' party", emoji: "🎈", who: "Whose party", whoExample: "Aarav",
-    designs: ["space", "rainbow", "teddy", "balloons", "cake", "confetti"],
+    id: "kids", group: "birthdays", label: "Kids' party", emoji: "🎈", who: "Whose party", whoExample: "Aarav",
+    designs: ["dino", "space", "unicorn", "hero", "mermaid", "princess", "football", "cricket", "racing", "jungle", "rainbow", "sea", "pirates", "candy", "gaming", "digger", "pets", "circus", "art", "movie", "basketball", "pilot", "farm", "butterflies", "teddy", "balloons", "cake", "confetti"],
     invite: [
       w("3, 2, 1… party!", "{name}'s Birthday Party", "Games, goodies and lots of cake. Bring your dancing shoes!"),
       w("Come and play", "{name} is having a party!", "There will be games, treats and a surprise or two."),
@@ -51,8 +36,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "wedding", label: "Wedding", emoji: "💍", who: "The couple", whoExample: "Ananya & Rohan",
-    designs: ["shaadi", "roses", "eucalyptus", "marigold", "gatsby", "classic", "snapshot"],
+    id: "wedding", group: "weddings", label: "Wedding", emoji: "💍", who: "The couple", whoExample: "Ananya & Rohan",
+    designs: ["shaadi", "elephants", "peacock", "roses", "watercolour", "eucalyptus", "lineart", "boho", "rustic", "geometric", "marble", "monogram", "vintage", "beach", "backwaters", "marigold", "gatsby", "classic", "snapshot"],
     match: /wedding(?!\s+anniversary)|shaadi|vivah/i,
     invite: [
       w("Together with their families", "{name}", "request the pleasure of your company at their wedding"),
@@ -67,8 +52,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "sangeet", label: "Mehndi & sangeet", emoji: "💃", who: "The couple", whoExample: "Ananya & Rohan",
-    designs: ["marigold", "shaadi", "rangoli", "bloom", "fireworks"],
+    id: "sangeet", group: "weddings", label: "Mehndi & sangeet", emoji: "💃", who: "The couple", whoExample: "Ananya & Rohan",
+    designs: ["garba", "marigold", "shaadi", "peacock", "disco", "neon", "rangoli", "bloom", "fireworks"],
     match: /sangeet|mehndi|haldi/i,
     invite: [
       w("Join us for the", "Mehndi & Sangeet", "An evening of music, dance and colour with {name}."),
@@ -77,8 +62,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "engagement", label: "Engagement", emoji: "🥂", who: "The couple", whoExample: "Meera & Kabir",
-    designs: ["cheers", "roses", "gatsby", "eucalyptus", "hearts", "snapshot"],
+    id: "engagement", group: "weddings", label: "Engagement", emoji: "🥂", who: "The couple", whoExample: "Meera & Kabir",
+    designs: ["cheers", "geometric", "starry", "roses", "watercolour", "gatsby", "eucalyptus", "hearts", "monogram", "snapshot"],
     match: /engagement|sagai/i,
     invite: [
       w("They said yes!", "{name}'s Engagement", "Join us to raise a glass to the happy couple."),
@@ -88,8 +73,8 @@ export const OCCASIONS: Occasion[] = [
     wish: [w("Congratulations", "{name} are engaged!", "So happy for you both. Here's to the beginning of forever.")],
   },
   {
-    id: "anniversary", label: "Anniversary", emoji: "❤️", who: "The couple", whoExample: "Mom & Dad",
-    designs: ["roses", "cheers", "hearts", "gatsby", "eucalyptus", "snapshot", "fireworks"],
+    id: "anniversary", group: "weddings", label: "Anniversary", emoji: "❤️", who: "The couple", whoExample: "Mom & Dad",
+    designs: ["roses", "cheers", "vintage", "starry", "hearts", "gatsby", "marble", "eucalyptus", "snapshot", "fireworks"],
     match: /anniversary|सालगिरह/i,
     invite: [
       w("Celebrate with us", "{name}'s Anniversary", "Join us for an evening of memories, good food and laughter."),
@@ -102,8 +87,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "baby", label: "Baby shower", emoji: "🍼", who: "The parent-to-be", whoExample: "Neha",
-    designs: ["moon", "rainbow", "teddy", "eucalyptus", "bloom", "lotus"],
+    id: "baby", group: "family", label: "Baby shower", emoji: "🍼", who: "The parent-to-be", whoExample: "Neha",
+    designs: ["moon", "elephants", "gingham", "rainbow", "teddy", "watercolour", "stripes", "eucalyptus", "bloom", "lotus"],
     match: /baby shower|godh ?bharai/i,
     invite: [
       w("Oh baby!", "Baby Shower for {name}", "Help us shower the mum-to-be with love, advice and tiny socks."),
@@ -116,8 +101,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "naming", label: "Naming ceremony", emoji: "👶", who: "The baby or family", whoExample: "Vihaan",
-    designs: ["lotus", "marigold", "moon", "rainbow", "teddy"],
+    id: "naming", group: "family", label: "Naming ceremony", emoji: "👶", who: "The baby or family", whoExample: "Vihaan",
+    designs: ["lotus", "kalash", "marigold", "moon", "rainbow", "teddy", "dove", "krishna"],
     match: /naming|namkaran|christening|baptism|annaprashan/i,
     invite: [
       w("With blessings and joy", "Naming Ceremony", "Join us as our little one, {name}, receives a name and your blessings."),
@@ -126,7 +111,7 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "housewarming", label: "Housewarming", emoji: "🏡", who: "", designs: ["home", "marigold", "lotus", "eucalyptus", "picnic"],
+    id: "housewarming", group: "family", label: "Housewarming", emoji: "🏡", who: "", designs: ["home", "kalash", "rustic", "marigold", "lotus", "gardenlights", "eucalyptus", "picnic"],
     match: /house ?warming|griha ?pravesh/i,
     invite: [
       w("New address, same us", "Housewarming Party", "Come and see the new place. We'll provide the food if you bring the stories."),
@@ -137,7 +122,7 @@ export const OCCASIONS: Occasion[] = [
     wish: [w("Congratulations on your", "New Home", "May it be filled with laughter, good food and happy memories.")],
   },
   {
-    id: "puja", label: "Puja & prayers", emoji: "🪔", who: "", designs: ["marigold", "lotus", "diyas", "shaadi", "classic"],
+    id: "puja", group: "faith", label: "Puja & prayers", emoji: "🪔", who: "", designs: ["om", "kalash", "marigold", "lotus", "diyas", "trishul", "kolam", "shaadi", "classic"],
     match: /puja|pooja|katha|havan|jagran/i,
     invite: [
       w("You are warmly invited to", "Satyanarayan Puja", "Join us for prayers and prasad with family and friends."),
@@ -146,7 +131,7 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "dinner", label: "Dinner & party", emoji: "🍽️", who: "", designs: ["gatsby", "cheers", "classic", "confetti", "eucalyptus", "winter"],
+    id: "dinner", group: "parties", label: "Dinner & party", emoji: "🍽️", who: "", designs: ["gatsby", "gardenlights", "cocktail", "cheers", "blocks", "classic", "confetti", "eucalyptus", "winter"],
     match: /dinner|party/i,
     invite: [
       w("Please join us for", "Dinner at Ours", "Good food, good friends and nowhere to rush off to."),
@@ -155,7 +140,7 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "picnic", label: "BBQ & potluck", emoji: "🧺", who: "", designs: ["picnic", "sunshine", "bloom", "autumn"],
+    id: "picnic", group: "parties", label: "BBQ & potluck", emoji: "🧺", who: "", designs: ["grill", "picnic", "sunshine", "gingham", "bloom", "autumn"],
     match: /picnic|bbq|barbecue|potluck/i,
     invite: [
       w("Fire up the grill", "Backyard BBQ", "Bring a dish to share and your best sunhat."),
@@ -164,7 +149,7 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "reunion", label: "Family get-together", emoji: "👨‍👩‍👧‍👦", who: "", designs: ["snapshot", "picnic", "confetti", "bloom", "classic", "sunshine"],
+    id: "reunion", group: "family", label: "Family get-together", emoji: "👨‍👩‍👧‍👦", who: "", designs: ["snapshot", "rustic", "picnic", "postcard", "confetti", "bloom", "classic", "sunshine"],
     match: /reunion|get.?together/i,
     invite: [
       w("It's been too long", "Family Get-together", "Three generations, one table and far too much food. Please come."),
@@ -172,8 +157,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "graduation", label: "Graduation", emoji: "🎓", who: "The graduate", whoExample: "Kavya",
-    designs: ["grad", "confetti", "gatsby", "snapshot"],
+    id: "graduation", group: "work", label: "Graduation", emoji: "🎓", who: "The graduate", whoExample: "Kavya",
+    designs: ["grad", "trophy", "confetti", "bold", "gatsby", "snapshot"],
     match: /graduation|convocation/i,
     invite: [
       w("The hat is off to", "{name}'s Graduation Party", "Join us to celebrate years of hard work and one very proud family."),
@@ -185,8 +170,8 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "farewell", label: "Farewell & retirement", emoji: "✈️", who: "Who is leaving", whoExample: "Mr Sharma",
-    designs: ["confetti", "cheers", "sunshine", "classic", "snapshot"],
+    id: "farewell", group: "work", label: "Farewell & retirement", emoji: "✈️", who: "Who is leaving", whoExample: "Mr Sharma",
+    designs: ["postcard", "confetti", "cheers", "sunshine", "vintage", "classic", "snapshot"],
     match: /farewell|retire/i,
     invite: [
       w("Before they go", "Farewell to {name}", "Join us to say thank you, good luck and see you soon."),
@@ -199,7 +184,7 @@ export const OCCASIONS: Occasion[] = [
   },
   // --------------------------------------------------------------- festivals
   {
-    id: "diwali", label: "Diwali", emoji: "🪔", who: "", designs: ["diyas", "rangoli", "fireworks", "marigold"],
+    id: "diwali", group: "festivals", label: "Diwali", emoji: "🪔", who: "", designs: ["diyas", "rangoli", "fireworks", "marigold"],
     match: /diwali|deepavali|दिवाली|दीपावली/i,
     invite: [
       w("Join us for an evening of lights", "Diwali Party", "Diyas, sweets, cards and good company."),
@@ -212,113 +197,116 @@ export const OCCASIONS: Occasion[] = [
     ],
   },
   {
-    id: "holi", label: "Holi", emoji: "🌈", who: "", designs: ["holi", "rangoli", "bloom"],
+    id: "holi", group: "festivals", label: "Holi", emoji: "🌈", who: "", designs: ["holi", "rangoli", "bloom"],
     match: /holi\b|होली/i,
     invite: [w("Wear white, leave in colour", "Holi Party", "Gulal, gujiya and thandai for everyone."), w("रंगों का त्योहार", "होली मिलन समारोह", "रंग, गुझिया और ठंडाई के साथ आपका इंतज़ार रहेगा।", "hi")],
     wish: [w("Have a bright and colourful", "Happy Holi", "May your life be as full of colour as today."), w("रंगों से भरी", "होली की शुभकामनाएँ", "आपके जीवन में खुशियों के सारे रंग बिखरें।", "hi")],
   },
   {
-    id: "rakhi", label: "Raksha Bandhan", emoji: "🧿", who: "Brother or sister", whoExample: "Aarav",
+    id: "rakhi", group: "festivals", label: "Raksha Bandhan", emoji: "🧿", who: "Brother or sister", whoExample: "Aarav",
     designs: ["rakhi", "marigold", "rangoli"], match: /raksha|rakhi/i,
     wish: [w("To the best partner in crime", "Happy Raksha Bandhan {name}", "Through every fight over the remote, you've always been on my side."), w("रक्षाबंधन की", "हार्दिक शुभकामनाएँ {name}", "भाई-बहन का यह प्यार हमेशा बना रहे।", "hi")],
   },
   {
-    id: "ganesh", label: "Ganesh Chaturthi", emoji: "🌺", who: "", designs: ["marigold", "lotus", "rangoli"], match: /ganesh|vinayak/i,
+    id: "ganesh", group: "festivals", label: "Ganesh Chaturthi", emoji: "🌺", who: "", designs: ["om", "marigold", "lotus", "kalash", "rangoli"], match: /ganesh|vinayak/i,
     invite: [w("Bappa is coming home", "Ganesh Chaturthi", "Join us for darshan, aarti and modak."), w("गणपति बाप्पा मोरया", "श्री गणेश स्थापना", "दर्शन एवं आरती हेतु सपरिवार पधारें।", "hi")],
     wish: [w("Ganpati Bappa Morya", "Happy Ganesh Chaturthi", "May Bappa clear every obstacle and bless your home with joy."), w("गणपति बाप्पा मोरया", "गणेश चतुर्थी की शुभकामनाएँ", "विघ्नहर्ता आपके सभी कष्ट दूर करें।", "hi")],
   },
   {
-    id: "navratri", label: "Navratri & Durga Puja", emoji: "🔱", who: "", designs: ["rangoli", "marigold", "shaadi", "lotus"], match: /navratri|durga|dussehra|vijaya|garba/i,
+    id: "navratri", group: "festivals", label: "Navratri", emoji: "🔱", who: "", designs: ["garba", "trishul", "rangoli", "marigold", "shaadi", "lotus"], match: /navratri|durga|dussehra|vijaya|garba/i,
     invite: [w("Bring your dandiya", "Garba Night", "An evening of music, twirls and good food."), w("Join us for", "Durga Puja", "Pushpanjali, bhog and family time.")],
     wish: [w("Nine nights of joy", "Happy Navratri", "May the goddess bless you with strength, health and happiness."), w("Victory of good over evil", "Happy Dussehra", "May truth and goodness light your way.")],
   },
   {
-    id: "sankranti", label: "Sankranti, Lohri & Pongal", emoji: "🪁", who: "", designs: ["kites", "marigold", "sunshine"], match: /sankranti|pongal|lohri|uttarayan/i,
+    id: "sankranti", group: "festivals", label: "Makar Sankranti", emoji: "🪁", who: "", designs: ["kites", "pongal", "marigold", "sunshine"], match: /sankranti|pongal|lohri|uttarayan/i,
     invite: [w("Kai po che!", "Kite Party on the Terrace", "Bring your sharpest manjha. We'll bring the tilgul.")],
     wish: [w("Til gul ghya, god god bola", "Happy Makar Sankranti", "May your hopes fly as high as the kites."), w("Around the bonfire", "Happy Lohri", "Warmth, rewri and good wishes to you and yours."), w("Pongalo Pongal!", "Happy Pongal", "May your home overflow with plenty.")],
   },
   {
-    id: "eid", label: "Eid", emoji: "🌙", who: "", designs: ["crescent", "gatsby", "classic"], match: /\beid\b|ramadan|ramzan/i,
+    id: "eid", group: "festivals", label: "Eid", emoji: "🌙", who: "", designs: ["crescent", "starry", "moonrise", "gatsby", "classic"], match: /\beid\b|ramadan|ramzan/i,
     invite: [w("Join us for", "Eid Lunch", "Biryani, sheer khurma and family."), w("You're warmly invited to", "Iftar at Our Home", "Let's break our fast together.")],
     wish: [w("Wishing you and your family", "Eid Mubarak", "May this Eid bring peace to your home and joy to your heart."), w("A blessed month to you", "Ramadan Kareem", "May your prayers be answered and your table be full.")],
   },
   {
-    id: "christmas", label: "Christmas", emoji: "🎄", who: "", designs: ["wreath", "xmasnight", "winter", "snapshot"], match: /christmas|xmas/i,
+    id: "christmas", group: "festivals", label: "Christmas", emoji: "🎄", who: "", designs: ["wreath", "snowman", "jumper", "xmasnight", "winter", "snapshot"], match: /christmas|xmas/i,
     invite: [w("Eat, drink and be merry", "Christmas Party", "Mince pies, carols and terrible jumpers."), w("You're on the nice list", "Christmas Lunch", "Join us at our table this Christmas.")],
     wish: [w("Wishing you a", "Merry Christmas", "May your days be cosy, your heart be light and your plate be full."), w("Peace, love and joy", "Season's Greetings", "Warmest wishes to you and your family this Christmas and always."), w("From our family to yours", "Merry Christmas and a Happy New Year", "")],
   },
   {
-    id: "newyear", label: "New Year", emoji: "🎆", who: "", designs: ["fireworks", "gatsby", "cheers", "confetti", "winter"], match: /new year/i,
+    id: "newyear", group: "festivals", label: "New Year", emoji: "🎆", who: "", designs: ["fireworks", "gatsby", "disco", "cheers", "neon", "confetti", "winter"], match: /new year/i,
     invite: [w("Let's count down together", "New Year's Eve Party", "Music, snacks and a midnight toast."), w("Out with the old", "Ring in the New Year", "Come as you are. Stay past midnight.")],
     wish: [w("Cheers to a", "Happy New Year", "Wishing you health, happiness and a fresh start full of good things."), w("नव वर्ष की", "हार्दिक शुभकामनाएँ", "नया साल आपके लिए नई खुशियाँ और नई उम्मीदें लाए।", "hi")],
   },
   {
-    id: "valentine", label: "Valentine's", emoji: "💘", who: "Your valentine", whoExample: "my love", designs: ["hearts", "roses", "snapshot", "bloom"], match: /valentine/i,
+    id: "valentine", group: "weddings", label: "Valentine's", emoji: "💘", who: "Your valentine", whoExample: "my love", designs: ["hearts", "roses", "starry", "neon", "kraft", "snapshot", "bloom"], match: /valentine/i,
     invite: [w("Just the two of us", "Dinner, {name}?", "Candles are lit. Bring your appetite.")],
     wish: [w("Happy Valentine's Day", "To {name}", "Every day with you is my favourite day."), w("Roses are red", "You're my favourite", "Thank you for all the little things.")],
   },
   {
-    id: "mothers", label: "Mother's Day", emoji: "🌷", who: "What you call her", whoExample: "Mom", designs: ["bloom", "roses", "snapshot", "sunshine", "eucalyptus"], match: /mother'?s day|mothering/i,
+    id: "mothers", group: "kind", label: "Mother's Day", emoji: "🌷", who: "What you call her", whoExample: "Mom", designs: ["bloom", "tulips", "lineart", "roses", "watercolour", "gingham", "snapshot", "sunshine", "eucalyptus"], match: /mother'?s day|mothering/i,
     wish: [w("Happy Mother's Day", "Thank you, {name}", "For every packed lunch, every late night and every hug. We love you."), w("To the heart of our home", "Happy Mother's Day", "You make everything better just by being there."), w("मातृ दिवस की शुभकामनाएँ", "प्यारी माँ", "आपके प्यार और त्याग के लिए धन्यवाद।", "hi")],
   },
   {
-    id: "fathers", label: "Father's Day", emoji: "👔", who: "What you call him", whoExample: "Dad", designs: ["classic", "snapshot", "sunshine", "picnic"], match: /father'?s day/i,
+    id: "fathers", group: "kind", label: "Father's Day", emoji: "👔", who: "What you call him", whoExample: "Dad", designs: ["classic", "trophy", "vintage", "grill", "snapshot", "sunshine", "picnic"], match: /father'?s day/i,
     wish: [w("Happy Father's Day", "Thank you, {name}", "For the lifts, the advice and the bad jokes. We wouldn't change a thing."), w("To our hero", "Happy Father's Day", "You taught us everything that matters.")],
   },
   {
-    id: "easter", label: "Easter", emoji: "🐣", who: "", designs: ["eggs", "bloom", "rainbow"], match: /easter/i,
+    id: "easter", group: "festivals", label: "Easter", emoji: "🐣", who: "", designs: ["eggs", "tulips", "gingham", "bloom", "rainbow"], match: /easter/i,
     invite: [w("Hop on over", "Easter Egg Hunt", "Bring a basket. Lunch after the last egg is found.")],
     wish: [w("Wishing you a", "Happy Easter", "May your day be bright, your basket be full and your heart be light.")],
   },
   {
-    id: "halloween", label: "Halloween", emoji: "🎃", who: "", designs: ["halloween"], match: /halloween/i,
+    id: "halloween", group: "festivals", label: "Halloween", emoji: "🎃", who: "", designs: ["ghosts", "halloween"], match: /halloween/i,
     invite: [w("Enter if you dare", "Halloween Party", "Costumes, candy and a few harmless frights."), w("Creep it real", "Trick or Treat at Ours", "Prizes for the best costume.")],
     wish: [w("Have a spooky", "Happy Halloween", "More treats than tricks to you and yours.")],
   },
   {
-    id: "thanksgiving", label: "Thanksgiving", emoji: "🍂", who: "", designs: ["autumn", "classic", "picnic"], match: /thanksgiving/i,
+    id: "thanksgiving", group: "festivals", label: "Thanksgiving", emoji: "🍂", who: "", designs: ["autumn", "rustic", "classic", "picnic"], match: /thanksgiving/i,
     invite: [w("Gather with us for", "Thanksgiving Dinner", "Come hungry, leave with leftovers.")],
     wish: [w("Wishing you a", "Happy Thanksgiving", "Grateful for you, today and every day.")],
   },
   {
-    id: "hanukkah", label: "Hanukkah", emoji: "🕎", who: "", designs: ["menorah", "winter"], match: /hanukkah|chanukah/i,
+    id: "hanukkah", group: "festivals", label: "Hanukkah", emoji: "🕎", who: "", designs: ["menorah", "winter"], match: /hanukkah|chanukah/i,
     invite: [w("Join us to light the candles", "Hanukkah Party", "Latkes, dreidels and family.")],
     wish: [w("Eight nights of light", "Happy Hanukkah", "May your home be filled with warmth, light and latkes.")],
   },
   {
-    id: "lunar", label: "Lunar New Year", emoji: "🏮", who: "", designs: ["lanterns", "fireworks"], match: /lunar new year|chinese new year/i,
+    id: "lunar", group: "festivals", label: "Lunar New Year", emoji: "🏮", who: "", designs: ["lanterns", "fireworks"], match: /lunar new year|chinese new year/i,
     invite: [w("Join us for", "Lunar New Year Dinner", "Dumplings, red envelopes and good fortune.")],
     wish: [w("Wishing you good fortune", "Happy Lunar New Year", "May the new year bring you health, luck and happiness.")],
   },
   {
-    id: "national", label: "National days", emoji: "🎏", who: "", designs: ["tricolour", "fireworks", "kites"], match: /independence day|republic day|national day/i,
+    id: "national", group: "festivals", label: "National days", emoji: "🎏", who: "", designs: ["tricolour", "fireworks", "kites"], match: /independence day|republic day|national day/i,
     invite: [w("Join us for the flag hoisting", "Independence Day", "Followed by sweets and songs.")],
     wish: [w("Celebrating freedom", "Happy Independence Day", "Let us remember those who gave us our tomorrow."), w("Proud today and always", "Happy Republic Day", "May our nation keep growing in peace and unity."), w("स्वतंत्रता दिवस की", "हार्दिक शुभकामनाएँ", "जय हिन्द!", "hi")],
   },
   // --------------------------------------------------------------- everyday
   {
-    id: "thanks", label: "Thank you", emoji: "🙏", who: "Who you're thanking", whoExample: "Aunty Sunita", designs: ["bloom", "sunshine", "eucalyptus", "classic", "snapshot"],
+    id: "thanks", group: "kind", label: "Thank you", emoji: "🙏", who: "Who you're thanking", whoExample: "Aunty Sunita", designs: ["bloom", "kraft", "tulips", "sunshine", "watercolour", "lineart", "eucalyptus", "classic", "snapshot"],
     wish: [w("From the bottom of our hearts", "Thank You {name}", "Your kindness made all the difference."), w("For coming, and for the gift", "Thank You!", "It meant so much to have you there."), w("दिल से", "धन्यवाद", "आपके स्नेह और साथ के लिए हम आभारी हैं।", "hi")],
   },
   {
-    id: "congrats", label: "Congratulations", emoji: "🏆", who: "Who you're congratulating", whoExample: "Kavya", designs: ["confetti", "fireworks", "balloons", "cheers", "sunshine"],
+    id: "congrats", group: "kind", label: "Congratulations", emoji: "🏆", who: "Who you're congratulating", whoExample: "Kavya", designs: ["trophy", "confetti", "fireworks", "balloons", "bold", "cheers", "sunshine"],
     wish: [w("You did it!", "Congratulations {name}", "We always knew you could. Enjoy every bit of it."), w("Well deserved", "So Proud of You", "Here's to you and everything that comes next."), w("बहुत-बहुत", "बधाई हो {name}", "आपकी यह सफलता हम सबके लिए गर्व की बात है।", "hi")],
   },
   {
-    id: "getwell", label: "Get well", emoji: "🌻", who: "Who it's for", whoExample: "Grandpa", designs: ["sunshine", "bloom", "teddy", "rainbow"],
+    id: "getwell", group: "kind", label: "Get well", emoji: "🌻", who: "Who it's for", whoExample: "Grandpa", designs: ["sunshine", "pets", "tulips", "bloom", "teddy", "rainbow"],
     wish: [w("Sending you a big hug", "Get Well Soon {name}", "Rest up. We're thinking of you and hope you feel better every day.")],
   },
   {
-    id: "sympathy", label: "Sympathy", emoji: "🕊️", who: "In memory of", whoExample: "Shri R. K. Rao", designs: ["classic", "eucalyptus", "lotus"],
+    id: "sympathy", group: "kind", label: "Sympathy", emoji: "🕊️", who: "In memory of", whoExample: "Shri R. K. Rao", designs: ["candlelight", "classic", "eucalyptus", "lotus", "dove", "bodhi"],
     invite: [w("In loving memory of", "{name}", "Please join us for a prayer meeting to remember a life well lived.")],
     wish: [w("With deepest sympathy", "Thinking of You", "We are so sorry for your loss. Holding you and your family in our hearts.")],
   },
   {
-    id: "other", label: "Something else", emoji: "✨", who: "", designs: ["classic", "confetti", "bloom", "snapshot", "sunshine", "eucalyptus"],
+    id: "other", group: "any", label: "Something else", emoji: "✨", who: "", designs: ["classic", "blocks", "watercolour", "terrazzo", "confetti", "bloom", "snapshot", "sunshine", "eucalyptus", "lineart", "kraft"],
     invite: [w("You're invited", "Save the Date", "We'd love to have you with us."), w("Please join us", "A Special Celebration", "More details to follow.")],
     wish: [w("Just because", "Thinking of You", "Sending you a smile and a big hug."), w("A little note to say", "Hello!", "Hope this brightens your day.")],
   },
 ];
+
+// Kept in the order they are shown: by group, with the everyday ones first in each.
+export const OCCASIONS: Occasion[] = [...FIRST, ...MORE];
 
 const BY_ID = new Map(OCCASIONS.map((o) => [o.id, o]));
 export const occasionById = (id: string): Occasion => BY_ID.get(id) ?? BY_ID.get("other")!;
@@ -328,12 +316,28 @@ export function wordings(occasion: string, kind: CardKind): Wording[] {
   return o[kind]?.length ? o[kind]! : BY_ID.get("other")![kind]!;
 }
 
+const PLAIN = /^(?:happy|party|night|with|your|from|celebration|ceremony|festival|puja|the|and|for|jayanti|jubilee)$/i;
+/** Some occasions cover two festivals: "Dussehra" should not open "Happy Durga Puja". */
+export function wordingFor(occasion: string, kind: CardKind, title: string): number {
+  const words = title.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((x) => x.length > 2 && !PLAIN.test(x));
+  let best = 0; let most = 0;
+  wordings(occasion, kind).forEach((x, n) => {
+    const t = `${x.kicker} ${x.headline}`.toLowerCase();
+    const hits = words.filter((v) => t.includes(v)).length;
+    if (hits > most) { most = hits; best = n; }
+  });
+  return best;
+}
+
 /** Which occasion a calendar entry is about, and whose, or null. */
 export function occasionOf(e: { title: string; kind?: string }): { occasion: string; who: string } | null {
   const t = e.title.trim();
   let occasion = e.kind === "birthday" ? "birthday" : e.kind === "anniversary" ? "anniversary" : "";
   // "New Year's Eve party" is New Year, not a dinner; "party" alone is the last resort.
-  if (!occasion) occasion = OCCASIONS.find((o) => o.id !== "dinner" && o.match?.test(t))?.id ?? (OCCASIONS.find((o) => o.id === "dinner")!.match!.test(t) ? "dinner" : "");
+  // The more particular ones come first: "Riya's first birthday" before "birthday".
+  // A person called Mahavir or Vishu still has a birthday, not a festival.
+  for (const [plain, particular] of [["birthday", "first"], ["anniversary", "jubilee"]]) if (!occasion && occasionById(plain).match!.test(t)) occasion = occasionById(particular).match!.test(t) ? particular : plain;
+  if (!occasion) occasion = [...MORE, ...FIRST].find((o) => o.id !== "dinner" && o.match?.test(t))?.id ?? (OCCASIONS.find((o) => o.id === "dinner")!.match!.test(t) ? "dinner" : "");
   if (!occasion) return null;
   let who = "";
   if (occasionById(occasion).who) {

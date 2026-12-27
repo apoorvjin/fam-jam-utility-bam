@@ -1,35 +1,16 @@
 // Card designs. Each one paints around a clear area for the words, adapts to every card shape,
 // and comes in a few colour schemes.
 import * as A from "./art";
-import type { Ctx, Rng } from "./art";
-import type { Box, Look } from "./layout";
-import type { FontId, FrameShape } from "./model";
+import { fill, inset, L, P, SCRIPT, type Design } from "./designKit";
+import { FESTIVAL } from "./designsFestival";
+import { KIDS } from "./designsKids";
+import { PARTY } from "./designsParty";
+import { STYLE } from "./designsStyle";
 
-/** bg: paper; ink: main text; soft: quieter text; accent: small headings; c: colours for the drawings. */
-export type Palette = { name: string; bg: string; ink: string; soft: string; accent: string; head?: string; c: string[] };
-export type Scene = { W: number; H: number; p: Palette; r: Rng; box: Box; /** 1 on a card, smaller on a square one. */ k: number };
-export type Design = {
-  id: string;
-  name: string;
-  font: Exclude<FontId, "design">;
-  look: Look;
-  frame: Exclude<FrameShape, "design">;
-  palettes: Palette[];
-  /** Metallic main line. */
-  metal?: boolean;
-  safe: (W: number, H: number, k: number) => Box;
-  paint: (c: Ctx, s: Scene) => void;
-};
-
-const P = (name: string, bg: string, ink: string, accent: string, c: string[], soft = A.mix(ink, bg, 0.25), head?: string): Palette => ({ name, bg, ink, accent, c, soft, head });
-const L = (o: Partial<Look> = {}): Look => ({ headSize: 100, headLine: 1.12, headUpper: false, headSpacing: 0, kickerUpper: true, kickerSpacing: 5, align: "middle", ...o });
-const SCRIPT = L({ headSize: 128, headLine: 1.05 });
-/** Clear area for the words. Drawings shrink less than a square card does, so some designs need extra room there. */
-const inset = (x: number, top: number, bottom: number, sqTop = 0, sqBottom = 0) => (W: number, H: number, k: number): Box => { const a = top * k + (k < 1 ? sqTop : 0); const b = bottom * k + (k < 1 ? sqBottom : 0); return { x, y: a, w: W - x * 2, h: H - a - b }; };
-const fill = (c: Ctx, W: number, H: number, f: string | CanvasGradient) => { c.fillStyle = f; c.fillRect(0, 0, W, H); };
+export type { Design, Palette, Scene } from "./designKit";
 const { PI } = Math;
 
-export const DESIGNS: Design[] = [
+const FIRST: Design[] = [
   {
     id: "balloons", name: "Balloons", font: "round", look: L({ headSize: 108 }), frame: "circle", safe: inset(130, 385, 95),
     palettes: [
@@ -165,7 +146,7 @@ export const DESIGNS: Design[] = [
     },
   },
   {
-    id: "eucalyptus", name: "Eucalyptus", font: "classic", look: L({ headSize: 92, headLine: 1.14 }), frame: "arch", safe: inset(160, 330, 200),
+    id: "eucalyptus", name: "Eucalyptus", font: "classic", look: L({ headSize: 92, headLine: 1.14 }), frame: "arch", safe: inset(160, 330, 200, 35),
     palettes: [
       P("Sage", "#fbfbf7", "#37423b", "#6d8a72", ["#9db59f", "#7f9d86", "#b9cbb8", "#c9a96a"]),
       P("Olive", "#fbf8ef", "#43412c", "#87804a", ["#a9a66e", "#8b8a55", "#c6c396", "#c08a55"]),
@@ -201,7 +182,7 @@ export const DESIGNS: Design[] = [
     },
   },
   {
-    id: "shaadi", name: "Royal arch", font: "classic", metal: true, look: L({ headSize: 88, headLine: 1.16 }), frame: "arch", safe: inset(210, 330, 205),
+    id: "shaadi", name: "Royal arch", font: "classic", metal: true, behind: (p) => p.c[0], look: L({ headSize: 88, headLine: 1.16 }), frame: "arch", safe: inset(210, 330, 205),
     palettes: [
       P("Maroon", "#6d1426", "#fff1d9", "#f1c878", ["#7f1b30", "#e2b355", "#b8323f", "#f39a2b"]),
       P("Peacock", "#0c4a55", "#fdf3df", "#f0c97a", ["#0f5c68", "#e0b65c", "#1f8a86", "#e8567c"]),
@@ -235,16 +216,16 @@ export const DESIGNS: Design[] = [
     },
   },
   {
-    id: "lotus", name: "Lotus pond", font: "classic", look: L({ headSize: 90 }), frame: "circle", safe: inset(150, 205, 380),
+    id: "lotus", name: "Lotus pond", font: "classic", look: L({ headSize: 90 }), frame: "circle", safe: inset(150, 205, 380, 25),
     palettes: [
       P("Dawn", "#fff5f1", "#5a3347", "#c5587f", ["#ec86a8", "#f8c0c9", "#6fae9e", "#4d8f83", "#d9a441"]),
       P("Lagoon", "#e9f6f4", "#1d4a4c", "#c4557c", ["#e87ba0", "#f7bccb", "#3f9a8d", "#2b7a72", "#c99b3f"]),
       P("Night", "#1c2f4d", "#fdf1e6", "#f5bfa0", ["#f394b1", "#f8c7d4", "#3f7f86", "#2f6370", "#e9c477"]),
     ],
     paint(c, { W, H, p, r, k }) {
-      const z = 0.5 + 0.5 * k; fill(c, W, H, A.down(c, 0, H, p.bg, A.mix(p.bg, p.c[1], 0.3), A.mix(p.bg, p.c[2], 0.35)));
+      const z = 0.5 + 0.5 * k; fill(c, W, H, A.down(c, 0, H, p.bg, A.mix(p.bg, p.c[1], p.bg < "#7" ? 0.08 : 0.3), A.mix(p.bg, p.c[2], 0.35)));
       A.lineMandala(c, W / 2, 10, 270 * z, A.alpha(p.c[4], 0.42), 2.4);
-      A.glow(c, W / 2, H - 330 * k, 420, "#fff1d0", 0.35); const water = H - 190 * k; c.fillStyle = A.down(c, water, H, A.alpha(p.c[2], 0.5), p.c[3]); c.fillRect(0, water, W, H - water);
+      A.glow(c, W / 2, H - 330 * k, 420, "#fff1d0", p.bg < "#7" ? 0.12 : 0.35); const water = H - 190 * k; c.fillStyle = A.down(c, water, H, A.alpha(p.c[2], 0.5), p.c[3]); c.fillRect(0, water, W, H - water);
       for (let i = 0; i < 26; i++) { const y = water + 14 + r() * (H - water); A.oval(c, r() * W, y, 40 + r() * 80, 2.2, "rgba(255,255,255,0.22)"); }
       const pad = (x: number, y: number, s: number) => { c.beginPath(); c.moveTo(x, y); c.ellipse(x, y, s, s * 0.32, 0, 0.35, PI * 2 - 0.1); c.closePath(); c.fillStyle = A.darker(p.c[2], 0.08); c.fill(); A.oval(c, x - s * 0.1, y - s * 0.03, s * 0.72, s * 0.2, A.alpha("#ffffff", 0.12)); };
       for (const [x, y, s] of [[140, 90, 110], [500, 60, 160], [860, 95, 120], [320, 135, 80], [690, 130, 84]]) pad(x, H - y * k, s);
@@ -270,7 +251,7 @@ export const DESIGNS: Design[] = [
     },
   },
   {
-    id: "rangoli", name: "Rangoli", font: "round", look: L({ headSize: 100 }), frame: "circle", safe: inset(150, 320, 270),
+    id: "rangoli", name: "Rangoli", font: "round", look: L({ headSize: 100 }), frame: "circle", safe: inset(150, 320, 270, 40, 50),
     palettes: [
       P("Vivid", "#fff8ea", "#4a1f4f", "#d6336c", ["#e6336f", "#ffbf2e", "#12a39a", "#6d3fa8", "#ff7a2f"]),
       P("Purple night", "#331145", "#fff3dd", "#ffc93c", ["#ff4d8a", "#ffc93c", "#27c0b3", "#8d5bd0", "#ff8a3c"]),
@@ -505,7 +486,7 @@ export const DESIGNS: Design[] = [
     },
   },
   {
-    id: "picnic", name: "Picnic cloth", font: "brush", look: L({ headSize: 104, headLine: 1.2 }), frame: "polaroid", safe: inset(165, 230, 310),
+    id: "picnic", name: "Picnic cloth", font: "brush", look: L({ headSize: 104, headLine: 1.2 }), frame: "polaroid", safe: inset(165, 230, 310, 0, 45),
     palettes: [
       P("Red check", "#fffaf0", "#40302a", "#c5352f", ["#d8413a", "#b7793f", "#ffffff", "#5f9450"]),
       P("Blue check", "#fffcf3", "#2d3c54", "#2f6db0", ["#3c7fc4", "#b7793f", "#ffffff", "#6b9f58"]),
@@ -605,5 +586,6 @@ export const DESIGNS: Design[] = [
   },
 ];
 
+export const DESIGNS: Design[] = [...FIRST, ...KIDS, ...PARTY, ...STYLE, ...FESTIVAL];
 const BY_ID = new Map(DESIGNS.map((d) => [d.id, d]));
 export const designById = (id: string): Design => BY_ID.get(id) ?? BY_ID.get("classic")!;

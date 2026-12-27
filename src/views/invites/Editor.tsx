@@ -5,7 +5,7 @@ import { Button, IconButton } from "../../components/ui";
 import { useDropTarget } from "../../components/useJob";
 import { todayStr } from "../../lib/calendar";
 import type { Field, Fitted } from "../../lib/invites/layout";
-import { checkInvite, setWord, title, type Invite, type Sticker, type WordKey } from "../../lib/invites/model";
+import { checkInvite, setWord, swapPhoto, title, type Invite, type Sticker, type WordKey } from "../../lib/invites/model";
 import { loadCardPhoto } from "../../lib/invites/output";
 import { addGuests } from "../../lib/invites/guests";
 import { useInvites } from "../../lib/invites/store";
@@ -19,7 +19,7 @@ type Tab = "design" | "words" | "extras" | "guests" | "send";
 export function Editor({ start, isNew, close }: { start: Invite; isNew: boolean; close: () => void }) {
   const { doc, upsert, update, error } = useInvites();
   const [i, setI] = useState(start);
-  const [tab, setTab] = useState<Tab>(isNew ? "words" : "design");
+  const [tab, setTab] = useState<Tab>(isNew ? (start.photo ? "extras" : "words") : "design");
   const [fit, setFit] = useState<Fitted | null>(null);
   const [sticker, setSticker] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -78,7 +78,7 @@ export function Editor({ start, isNew, close }: { start: Invite; isNew: boolean;
         setTab("guests"); setNote(more.length ? addedText(r) : "No names found in that file.");
       } else if (pic) {
         const p = await loadCardPhoto(pic);
-        change((x) => ({ ...x, photo: { ...p, ...(x.photo && { frame: x.photo.frame, size: x.photo.size }) } }));
+        change((x) => ({ ...x, photo: swapPhoto(x.photo, p) }));
         setTab("extras"); setNote("");
       } else setNote("Drop a photo, or a guest list (.vcf or .csv).");
     } catch (e: any) { setNote(String(e?.message ?? e)); }
@@ -113,7 +113,7 @@ export function Editor({ start, isNew, close }: { start: Invite; isNew: boolean;
           <div className="min-h-0 flex-1">
             <Preview invite={i} countryCode={doc.countryCode} onField={goTo as (f: Field) => void} onSticker={stick} onStickerDone={() => { last.current = { group: "", at: 0 }; }} selected={sticker} select={setSticker} onFit={setFit} />
           </div>
-          {cur ? <StickerBar s={cur} change={(c) => stick(cur.id, c)} done={() => { last.current = { group: "", at: 0 }; }} remove={() => { change((x) => ({ ...x, stickers: x.stickers.filter((s) => s.id !== cur.id) })); setSticker(null); }} /> : <p className="text-center text-xs text-faint">Click any words on the card to change them.</p>}
+          {cur ? <StickerBar s={cur} change={(c) => stick(cur.id, c)} done={() => { last.current = { group: "", at: 0 }; }} remove={() => { change((x) => ({ ...x, stickers: x.stickers.filter((s) => s.id !== cur.id) })); setSticker(null); }} /> : <p className="text-center text-xs text-faint">{i.photo?.asIs && i.photo.frame === "full" ? "Your picture is used as it is. The Words tab fills in the message and calendar file." : "Click any words on the card to change them."}</p>}
         </div>
         <aside className="flex w-[380px] shrink-0 flex-col border-l border-line bg-panel">
           <div role="tablist" className="flex border-b border-line px-2">

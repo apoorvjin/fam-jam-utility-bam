@@ -1,12 +1,14 @@
 import clsx from "clsx";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, Notice, Section, Segmented, Select, Slider, TextInput } from "../../components/ui";
+import { Button, Field, Notice, Section, Segmented, Select, Slider, TextInput, Toggle } from "../../components/ui";
 import { pickFiles } from "../../lib/api";
 import { STICKERS } from "../../lib/invites/art";
 import { DESIGNS, designById } from "../../lib/invites/designs";
 import { FONTS } from "../../lib/invites/fonts";
-import { fillName, rawWord, SHAPES, word, type FontId, type FrameShape, type Invite, type InvitesDoc, type Photo, type WordKey } from "../../lib/invites/model";
+import { findDesigns, STYLES, type StyleId } from "../../lib/invites/catalog";
+import { paletteOf } from "../../lib/invites/palette";
+import { fillName, rawWord, shapeFor, SHAPES, swapPhoto, word, type FontId, type FrameShape, type Invite, type InvitesDoc, type OwnColours, type Photo, type WordKey } from "../../lib/invites/model";
 import { occasionById, wordings } from "../../lib/invites/occasions";
 import { loadCardPhoto } from "../../lib/invites/output";
 import { drawSticker } from "../../lib/invites/render";
@@ -18,24 +20,47 @@ type PanelProps = { i: Invite; change: Change; doc: InvitesDoc };
 
 const area = "w-full resize-y rounded-xl border border-line bg-bg px-3 py-2 text-sm text-text placeholder:text-faint outline-none focus:border-accent";
 
+const NOT_OWN = { colours: undefined, hue: undefined };
+
 export function DesignPanel({ i, change, doc }: PanelProps) {
   const [all, setAll] = useState(false);
+  const [query, setQuery] = useState("");
+  const [style, setStyle] = useState<StyleId | "">("");
+  const [own, setOwn] = useState(!!i.colours || !!i.hue);
   const mine = occasionById(i.occasion).designs;
-  const list = all ? [...mine.map(designById), ...DESIGNS.filter((d) => !mine.includes(d.id))] : mine.map(designById);
   const d = designById(i.design);
+  const list = all ? findDesigns({ query, style, first: mine }).map((p) => p.design) : mine.map(designById);
   // A design picked from the full list stays visible after the list is folded again.
-  if (!list.some((x) => x.id === d.id)) list.unshift(d);
+  if (!all && !list.some((x) => x.id === d.id)) list.unshift(d);
+  const p = paletteOf(i, d);
+  const full = i.photo?.frame === "full";
+  const paint = (key: keyof OwnColours, v: string) => change((x) => ({ ...x, colours: { ...x.colours, [key]: v } }), `colour-${key}`);
+  const colour = (key: keyof OwnColours, label: string, value: string) => <label key={key} className="flex items-center justify-between gap-2 text-[13px] text-muted"><span>{label}</span><input type="color" aria-label={label} value={value} onChange={(e) => paint(key, e.target.value)} className="h-8 w-12 cursor-pointer rounded-lg border border-line bg-bg p-1" /></label>;
   return (
     <div className="space-y-6">
-      <Section title="Colours">
+      <Section title="Colours" actions={<button aria-expanded={own} className="flex items-center gap-1 text-xs text-accent hover:underline" onClick={() => setOwn(!own)}><SlidersHorizontal size={12} /> Choose my own</button>}>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colours">
-          {d.palettes.map((p, n) => (
-            <button key={p.name} role="radio" aria-checked={i.palette === n} title={p.name} aria-label={p.name} onClick={() => change((x) => ({ ...x, palette: n }))}
+          {d.palettes.map((x, n) => (
+            <button key={x.name} role="radio" aria-checked={i.palette === n} title={x.name} aria-label={x.name} onClick={() => change((v) => ({ ...v, palette: n, ...NOT_OWN }))}
               className={clsx("flex h-9 items-center gap-1 rounded-full border px-2", i.palette === n ? "border-accent" : "border-line hover:border-line-strong")}>
-              {[p.bg, p.c[0], p.c[1] ?? p.accent, p.ink].map((c, k) => <span key={k} className="h-4 w-4 rounded-full border border-black/15" style={{ background: c }} />)}
+              {[x.bg, x.c[0], x.c[1] ?? x.accent, x.ink].map((c, k) => <span key={k} className="h-4 w-4 rounded-full border border-black/15" style={{ background: c }} />)}
             </button>
           ))}
         </div>
+        {own && (
+          <div className="space-y-2.5 rounded-xl border border-line p-3" data-testid="own-colours">
+            {!full && <label className="flex items-center gap-3 text-[13px] text-muted"><span className="w-24 shrink-0">Shift all</span><Slider min={-180} max={180} step={5} value={i.hue ?? 0} onChange={(hue) => change((x) => ({ ...x, hue: hue || undefined }), "hue")} /></label>}
+            {!full && colour("bg", "Paper", p.bg)}
+            {colour("head", "Main line", i.colours?.head ?? (full ? (i.photo!.tone === "light" ? "#1f1f26" : "#ffffff") : (p.head ?? p.ink)))}
+            {colour("ink", "Other words", i.colours?.ink ?? (full ? (i.photo!.tone === "light" ? "#1f1f26" : "#ffffff") : p.ink))}
+            {colour("accent", "Small headings", p.accent)}
+            {!full && p.c.slice(0, 5).map((c, n) => colour(`c${n}` as keyof OwnColours, `Drawing colour ${n + 1}`, c))}
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-faint">Words are made a little darker or lighter if they would be hard to read.</p>
+              <Button size="sm" disabled={!i.colours && !i.hue} onClick={() => change((x) => ({ ...x, ...NOT_OWN }))}>Reset</Button>
+            </div>
+          </div>
+        )}
       </Section>
       <Section title="Shape">
         <Segmented value={i.shape} onChange={(shape) => change((x) => ({ ...x, shape }))} options={SHAPES.map((s) => ({ value: s.value, label: s.label, title: s.hint }))} />
@@ -46,10 +71,18 @@ export function DesignPanel({ i, change, doc }: PanelProps) {
         <label className="flex items-center gap-3 text-[13px] text-muted"><span className="shrink-0">Text size</span><Slider min={0.75} max={1.25} step={0.05} value={i.textScale} onChange={(textScale) => change((x) => ({ ...x, textScale }), "textScale")} /></label>
       </Section>
       <Section title="Design" actions={<button className="text-xs text-accent hover:underline" onClick={() => setAll(!all)}>{all ? `Best for ${occasionById(i.occasion).label.toLowerCase()}` : `All ${DESIGNS.length} designs`}</button>}>
+        {all && (
+          <div className="flex gap-2">
+            <div className="relative flex-1"><Search size={14} className="absolute left-3 top-3 text-faint" /><TextInput aria-label="Search designs" value={query} placeholder="Search: dinosaur, gold…" className="pl-8" onChange={(e) => setQuery(e.target.value)} /></div>
+            <div className="w-[135px] shrink-0"><Select<StyleId | ""> value={style} onChange={setStyle} options={[{ value: "", label: "Any style" }, ...STYLES.map((s) => ({ value: s.id, label: s.label }))]} /></div>
+          </div>
+        )}
+        {all && !list.length && <p className="text-[13px] text-muted">No design matches that. Try a simpler word, or another style.</p>}
+        {full && <p className="text-xs text-faint">Choosing a design puts your photo in a frame again.</p>}
         <div className="grid grid-cols-3 gap-2.5">
           {list.map((x) => (
-            <button key={x.id} aria-pressed={x.id === i.design} onClick={() => change((v) => ({ ...v, design: x.id, palette: v.design === x.id ? v.palette : 0 }))} className={clsx("overflow-hidden rounded-lg border-2 text-left", x.id === i.design ? "border-accent" : "border-transparent hover:border-line-strong")}>
-              <CardCanvas invite={{ ...i, design: x.id, palette: x.id === i.design ? i.palette : 0, shape: "portrait", stickers: [], qr: "none" }} width={110} countryCode={doc.countryCode} label={x.name} />
+            <button key={x.id} aria-pressed={x.id === i.design && !full} onClick={() => change((v) => ({ ...v, design: x.id, ...(v.design !== x.id && { palette: 0, ...NOT_OWN }), photo: v.photo && inFrame(v.photo) }))} className={clsx("overflow-hidden rounded-lg border-2 text-left", x.id === i.design && !full ? "border-accent" : "border-transparent hover:border-line-strong")}>
+              <CardCanvas invite={{ ...i, design: x.id, ...(x.id !== i.design && { palette: 0, ...NOT_OWN }), photo: i.photo && inFrame(i.photo), shape: "portrait", stickers: [], qr: "none" }} width={110} countryCode={doc.countryCode} label={x.name} />
               <div className="truncate bg-card px-1.5 py-1 text-[11px] text-muted">{x.name}</div>
             </button>
           ))}
@@ -58,6 +91,8 @@ export function DesignPanel({ i, change, doc }: PanelProps) {
     </div>
   );
 }
+/** A photo that is the whole card hides the design, so it goes back in a frame when a design is chosen. */
+const inFrame = (p: Photo): Photo => (p.frame === "full" ? { ...p, frame: "design", asIs: undefined } : p);
 
 const LABELS: Record<WordKey, string> = { kicker: "Small line on top", headline: "Main line", message: "Message", to: "Greeting", from: "From" };
 
@@ -146,7 +181,7 @@ export function ExtrasPanel({ i, change, select }: PanelProps & { select: (id: s
     const [path] = await pickFiles("image", false);
     if (!path) return;
     setBusy(true); setError("");
-    try { const p = await loadCardPhoto(path); change((x) => ({ ...x, photo: { ...p, ...(x.photo && { frame: x.photo.frame, size: x.photo.size }) } })); }
+    try { const p = await loadCardPhoto(path); change((x) => ({ ...x, photo: swapPhoto(x.photo, p) })); }
     catch (e: any) { setError(String(e?.message ?? e)); }
     setBusy(false);
   };
@@ -166,8 +201,16 @@ export function ExtrasPanel({ i, change, select }: PanelProps & { select: (id: s
         {error && <Notice kind="error">{error}</Notice>}
         {p && (
           <div className="space-y-2.5">
-            <Select<FrameShape> value={p.frame} onChange={(frame) => set({ frame }, "frame")} options={[{ value: "design", label: "Frame: best for this design" }, { value: "circle", label: "Circle" }, { value: "arch", label: "Arch" }, { value: "rounded", label: "Rounded" }, { value: "polaroid", label: "Instant photo" }]} />
-            {slider("Size", "size", 0.6, 1.6)}{slider("Zoom in", "zoom", 1, 3)}{slider("Left / right", "panX", 0, 1)}{slider("Up / down", "panY", 0, 1)}
+            <Select<FrameShape> value={p.frame} onChange={(frame) => set({ frame }, "frame")} options={[{ value: "design", label: "In a frame: best for this design" }, { value: "circle", label: "Circle" }, { value: "arch", label: "Arch" }, { value: "rounded", label: "Rounded" }, { value: "polaroid", label: "Instant photo" }, { value: "top", label: "Across the top" }, { value: "full", label: "The whole card" }]} />
+            {p.frame === "full" && <Toggle checked={!!p.asIs} onChange={(asIs) => change((x) => ({ ...x, photo: { ...x.photo!, asIs, zoom: 1 }, ...(asIs && { shape: shapeFor(x.photo!) }) }))} label="The picture already has the words" hint="For a card finished in Canva or another app. Nothing is written on it; you can still send, print and keep a guest list here." />}
+            {p.frame === "full" && !p.asIs && (
+              <>
+                <Segmented value={p.at ?? "bottom"} onChange={(at) => set({ at }, "photo-at")} options={[{ value: "top", label: "Words on top" }, { value: "middle", label: "Middle" }, { value: "bottom", label: "Below" }]} />
+                <Segmented value={p.tone ?? "dark"} onChange={(tone) => change((x) => ({ ...x, colours: undefined, photo: { ...x.photo!, tone } }))} options={[{ value: "dark", label: "White words" }, { value: "light", label: "Dark words" }]} />
+                <label className="flex items-center gap-3 text-[13px] text-muted"><span className="w-24 shrink-0">Shading</span><Slider min={0} max={0.9} step={0.05} value={p.shade ?? 0.6} onChange={(shade) => set({ shade }, "photo-shade")} /></label>
+              </>
+            )}
+            {p.frame !== "full" && p.frame !== "top" && slider("Size", "size", 0.6, 1.6)}{slider("Zoom in", "zoom", 1, 3)}{slider("Left / right", "panX", 0, 1)}{slider("Up / down", "panY", 0, 1)}
           </div>
         )}
       </Section>
