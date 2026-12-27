@@ -11,6 +11,8 @@ It works on Windows, macOS and Linux, and everything happens **on your own compu
 
 ## What it can do (version 1.0)
 
+**[Product guide (PDF)](docs/Fam-Jam-Utility-Bam-Product-Guide.pdf)**: every feature with screenshots, in 25 pages.
+
 **PDF tools**
 
 | Tool | What it does |
