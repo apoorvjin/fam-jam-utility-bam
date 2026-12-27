@@ -208,6 +208,18 @@ A month calendar sits in the left pane, and the full calendar opens from it. Imp
 |---|
 | ![](screenshots/62-resume-builder.png) |
 
+## Invites
+
+| Choose an occasion | Click the words to change them |
+|---|---|
+| ![](screenshots/70-invites.png) | ![](screenshots/71-invite-words.png) |
+| **Designs, colours, shape and lettering** | **Photo and stickers** |
+| ![](screenshots/72-invite-design.png) | ![](screenshots/73-invite-photo.png) |
+| **Guest list with replies and a head count** | **Send, print and add to the calendar** |
+| ![](screenshots/74-invite-guests.png) | ![](screenshots/75-invite-send.png) |
+| **Cards already made** | **A greeting in Hindi** |
+| ![](screenshots/76-invites-my-cards.png) | ![](screenshots/77-wish-diwali-hindi.png) |
+
 ## Bills & renewals
 
 | No bills yet | Adding a bill |

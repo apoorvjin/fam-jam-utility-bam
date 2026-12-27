@@ -26,7 +26,7 @@ This comes from store listings, help pages, reviews and comparison articles (som
 
 Live RSVP tracking needs a website that guests can reach. This app has no server, so instead:
 
-- The card carries a **QR code** and the message a **link** that open a WhatsApp chat with the host, with the reply already typed ("Yes, we'll be there…").
+- The card carries a **QR code** and the message a **link** that open a WhatsApp chat with the host, with the start of the reply already typed.
 - The host marks each reply in the guest list. The app keeps the headcount and shows who hasn't answered.
 
 An online RSVP page could be added later, but it would need hosting and would store guests' details online. That is a decision for you, so it is not part of this version.
@@ -58,7 +58,7 @@ An online RSVP page could be added later, but it would need hosting and would st
 | Drawings and designs, all drawn in code: no stock art to license | `src/lib/invites/{art,designs}.ts` |
 | Drawing a card, and files to save or print | `src/lib/invites/{render,output}.ts` |
 | Screens | `src/views/Invites.tsx`, `src/views/invites/*` |
-| Saving | `invites.json` in the app's data folder, with a backup of the previous save, like bills and resumes |
+| Saving (`src/lib/invites/store.ts`) | `invites.json` in the app's data folder, with a backup of the previous save, like bills and resumes |
 
 Fonts are open-licence (OFL) and bundled, so cards look the same on every computer and work offline.
 
