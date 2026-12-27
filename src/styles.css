@@ -129,14 +129,6 @@ select {
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-@keyframes fadein {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
-}
-.fade-in {
-  animation: fadein 0.18s ease-out;
-}
-
 /* cmdk */
 [cmdk-item][data-selected="true"] {
   background: var(--card-hover);

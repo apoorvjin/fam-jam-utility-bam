@@ -37,7 +37,7 @@ export function CommandPalette() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[12vh] backdrop-blur-[2px]" onClick={() => setOpen(false)}>
-      <div className="fade-in w-[620px] overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="w-[620px] overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <Command label="Search tools" loop>
           <Command.Input autoFocus placeholder="What do you want to do? Try “merge”, “passport”, “50 kb”…" className="h-14 w-full border-b border-line bg-transparent px-5 focus-visible:outline-none text-[15px] text-text outline-none placeholder:text-faint" />
           <Command.List className="max-h-[420px] overflow-y-auto p-2">

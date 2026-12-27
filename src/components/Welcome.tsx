@@ -17,7 +17,7 @@ export function Welcome() {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="fade-in w-[520px] rounded-3xl border border-line-strong bg-panel p-8 shadow-2xl">
+      <div className="w-[520px] rounded-3xl border border-line-strong bg-panel p-8 shadow-2xl">
         <img src="/icon.png" alt="" className="h-16 w-16 rounded-2xl" />
         <h1 className="mt-5 text-[26px] font-bold tracking-tight">Welcome to Fam Jam Utility Bam</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">

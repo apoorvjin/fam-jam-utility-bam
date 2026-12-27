@@ -173,7 +173,7 @@ export default function Home() {
               </div>
             </button>
           ) : (
-            <div className="fade-in rounded-2xl border border-line bg-panel p-5">
+            <div className="rounded-2xl border border-line bg-panel p-5">
               <div className="mb-4 flex items-center gap-3">
                 <div className="flex -space-x-1.5">
                   {kinds.has("pdf") && <Bubble color="var(--tag-pdf)"><FileText size={15} /></Bubble>}

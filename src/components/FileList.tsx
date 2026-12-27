@@ -143,7 +143,7 @@ function Row({ item, index, api, sortable, extra, showPageSpec, onSelect, select
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onClick={() => onSelect?.(item)}
       className={clsx(
-        "fade-in flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 transition-colors",
+        "flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 transition-colors",
         selected ? "border-accent" : "border-line",
         isDragging && "z-10 shadow-xl",
         onSelect && "cursor-pointer hover:bg-card-hover",

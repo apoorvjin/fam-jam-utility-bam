@@ -251,7 +251,12 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       await sleep(800);
       await shot('34-photo-edit');
       const t = await runAndWait('Save photo');
+      await sleep(600);
       await shot('34-photo-edit-done');
+      // The photo must still be drawn inside its frame: an animated result card once made WebKitGTK paint it elsewhere.
+      const box = await driver.executeScript("const r=document.querySelector('img[alt=\"Photo to crop\"]').getBoundingClientRect();const k=devicePixelRatio;return [r.x+r.width*0.5,r.y+r.height*0.25].map(v=>Math.round(v*k))");
+      const px = require('child_process').execFileSync('python3', ['-c', 'import sys;from PIL import Image;print(*Image.open(sys.argv[1]).convert("RGB").getpixel((int(sys.argv[2]),int(sys.argv[3]))))', path.join(OUT, '34-photo-edit-done.png'), String(box[0]), String(box[1])]).toString().trim().split(' ').map(Number);
+      log(Math.max(...px) > 90, 'Crop & rotate: the photo stays in place after saving', `pixel ${px.join(',')}`);
       log(await waitFile('IMG_0002_rotated (edited).jpg'), 'Crop & rotate', t);
     });
 
@@ -453,9 +458,15 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       const t = await textOf(await driver.findElement(By.css('body')));
       const rows = await driver.findElements(By.css('[data-testid="bill-row"]'));
       log(rows.length === 1 && t.includes('Broadband') && t.includes('1,199'), 'Bills: add a bill and see it listed', t.slice(0, 120).replace(/\n/g, ' '));
-      await click('Mark paid').catch(() => click('Paid'));
+      // The row's own button: a tab is called "Paid" too.
+      await rows[0].findElement(By.xpath('.//button[contains(., "Paid")]')).click();
+      await sleep(700);
+      const next = await textOf(await driver.findElement(By.css('[data-testid="bill-row"]')));
+      await driver.findElement(By.xpath('//main//button[normalize-space(.)="Paid" and not(ancestor::*[@data-testid="bill-row"])]')).click();
       await sleep(700);
       await shot('66-bills-paid');
+      const paid = await textOf(await driver.findElement(By.css('main')));
+      log(!next.includes('Due today') && /Broadband due /.test(paid) && paid.includes('1,199'), 'Bills: marking it paid moves it to next month and lists the payment', next);
     });
 
     await step('calendar people', async () => {

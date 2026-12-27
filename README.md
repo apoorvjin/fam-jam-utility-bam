@@ -141,7 +141,7 @@ The sidebar, search and Home suggestions pick it up automatically.
 cargo test --workspace          # 71 tests: PDF and photo operations, calendar merging, reminders, subscriptions, vCard
 npm test                        # 189 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks, invitations and guest lists
 npm run build                   # type-check and build the interface
-tests/e2e/run.sh                # 52 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
+tests/e2e/run.sh                # 54 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
 ```
 
 The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all the PDF and photo tools, runs each one, and checks the files it writes. It also makes a QR code, a barcode and a resume PDF, adds a bill, imports birthdays, and makes an invitation with guests, a picture, a folded PDF and a calendar entry. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.

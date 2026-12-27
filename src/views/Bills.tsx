@@ -86,7 +86,7 @@ export default function Bills() {
         </div>
 
         <div className="mt-8 flex items-center gap-3">
-          <Segmented value={tab} onChange={setTab} options={[{ value: "due", label: "To pay" }, { value: "costs", label: "Spending" }, { value: "paid", label: "Paid" }]} />
+          <Segmented className="w-72 shrink-0" value={tab} onChange={setTab} options={[{ value: "due", label: "To pay" }, { value: "costs", label: "Spending" }, { value: "paid", label: "Paid" }]} />
           <div className="flex-1" />
           {tab === "due" && <Toggle checked={showDone} onChange={setShowDone} label="Show finished" />}
           <Button size="sm" icon={<Download size={14} />} disabled={!hasBills} onClick={() => saveMade({ toolId: "bills", defaultName: "bills.csv", filter: { name: "Spreadsheet (CSV)", extensions: ["csv"] }, title: "Bills list (CSV)", bytes: new TextEncoder().encode(exportCsv(doc.bills, doc.currency)) })}>Export list</Button>

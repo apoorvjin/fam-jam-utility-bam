@@ -112,7 +112,7 @@ function JobStatus({ job, onReset, extra }: { job: JobState | null; onReset: () 
   const o = job.outcome;
   const pct = savedPercent(o.before, o.after);
   return (
-    <div className="fade-in space-y-3 rounded-2xl border border-line bg-card p-4">
+    <div className="space-y-3 rounded-2xl border border-line bg-card p-4">
       <div className="flex gap-2.5">
         <CircleCheck size={20} className="mt-0.5 shrink-0 text-ok" />
         <div className="min-w-0 text-sm">
