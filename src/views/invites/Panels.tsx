@@ -1,0 +1,205 @@
+import clsx from "clsx";
+import { ImagePlus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Button, Field, Notice, Section, Segmented, Select, Slider, TextInput } from "../../components/ui";
+import { pickFiles } from "../../lib/api";
+import { STICKERS } from "../../lib/invites/art";
+import { DESIGNS, designById } from "../../lib/invites/designs";
+import { FONTS } from "../../lib/invites/fonts";
+import { fillName, rawWord, SHAPES, word, type FontId, type FrameShape, type Invite, type InvitesDoc, type Photo, type WordKey } from "../../lib/invites/model";
+import { occasionById, wordings } from "../../lib/invites/occasions";
+import { loadCardPhoto } from "../../lib/invites/output";
+import { drawSticker } from "../../lib/invites/render";
+import { newId } from "../../lib/ids";
+import { CardCanvas } from "./CardCanvas";
+
+export type Change = (fn: (i: Invite) => Invite, group?: string) => void;
+type PanelProps = { i: Invite; change: Change; doc: InvitesDoc };
+
+const area = "w-full resize-y rounded-xl border border-line bg-bg px-3 py-2 text-sm text-text placeholder:text-faint outline-none focus:border-accent";
+
+export function DesignPanel({ i, change, doc }: PanelProps) {
+  const [all, setAll] = useState(false);
+  const mine = occasionById(i.occasion).designs;
+  const list = all ? [...mine.map(designById), ...DESIGNS.filter((d) => !mine.includes(d.id))] : mine.map(designById);
+  const d = designById(i.design);
+  // A design picked from the full list stays visible after the list is folded again.
+  if (!list.some((x) => x.id === d.id)) list.unshift(d);
+  return (
+    <div className="space-y-6">
+      <Section title="Colours">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Colours">
+          {d.palettes.map((p, n) => (
+            <button key={p.name} role="radio" aria-checked={i.palette === n} title={p.name} aria-label={p.name} onClick={() => change((x) => ({ ...x, palette: n }))}
+              className={clsx("flex h-9 items-center gap-1 rounded-full border px-2", i.palette === n ? "border-accent" : "border-line hover:border-line-strong")}>
+              {[p.bg, p.c[0], p.c[1] ?? p.accent, p.ink].map((c, k) => <span key={k} className="h-4 w-4 rounded-full border border-black/15" style={{ background: c }} />)}
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Shape">
+        <Segmented value={i.shape} onChange={(shape) => change((x) => ({ ...x, shape }))} options={SHAPES.map((s) => ({ value: s.value, label: s.label, title: s.hint }))} />
+        <p className="text-xs text-faint">{SHAPES.find((s) => s.value === i.shape)!.hint}</p>
+      </Section>
+      <Section title="Lettering">
+        <Select<FontId> value={i.font} onChange={(font) => change((x) => ({ ...x, font }))} options={[{ value: "design", label: "Best for this design" }, ...Object.entries(FONTS).map(([value, f]) => ({ value: value as FontId, label: f.label }))]} />
+        <label className="flex items-center gap-3 text-[13px] text-muted"><span className="shrink-0">Text size</span><Slider min={0.75} max={1.25} step={0.05} value={i.textScale} onChange={(textScale) => change((x) => ({ ...x, textScale }), "textScale")} /></label>
+      </Section>
+      <Section title="Design" actions={<button className="text-xs text-accent hover:underline" onClick={() => setAll(!all)}>{all ? `Best for ${occasionById(i.occasion).label.toLowerCase()}` : `All ${DESIGNS.length} designs`}</button>}>
+        <div className="grid grid-cols-3 gap-2.5">
+          {list.map((x) => (
+            <button key={x.id} aria-pressed={x.id === i.design} onClick={() => change((v) => ({ ...v, design: x.id, palette: v.design === x.id ? v.palette : 0 }))} className={clsx("overflow-hidden rounded-lg border-2 text-left", x.id === i.design ? "border-accent" : "border-transparent hover:border-line-strong")}>
+              <CardCanvas invite={{ ...i, design: x.id, palette: x.id === i.design ? i.palette : 0, shape: "portrait", stickers: [], qr: "none" }} width={110} countryCode={doc.countryCode} label={x.name} />
+              <div className="truncate bg-card px-1.5 py-1 text-[11px] text-muted">{x.name}</div>
+            </button>
+          ))}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+const LABELS: Record<WordKey, string> = { kicker: "Small line on top", headline: "Main line", message: "Message", to: "Greeting", from: "From" };
+
+export function WordsPanel({ i, change, doc }: PanelProps) {
+  const o = occasionById(i.occasion);
+  const all = wordings(i.occasion, i.kind);
+  const typed = Object.keys(i.words).some((k) => k !== "from" && k !== "to");
+  const set = (key: keyof Invite) => (e: { target: { value: string } }) => { const v = e.target.value; change((x) => ({ ...x, [key]: v }), String(key)); };
+  const words = (key: WordKey, more: { long?: boolean; placeholder?: string } = {}) => <WordField key={key} i={i} k={key} change={change} {...more} />;
+  return (
+    <div className="space-y-6">
+      {all.length > 1 && (
+        <Section title="Ready wording">
+          <div className="space-y-1.5" role="radiogroup" aria-label="Ready wording">
+            {all.map((w, n) => (
+              <button key={n} role="radio" aria-checked={i.wording === n && !typed} onClick={() => change((x) => { const { from, to } = x.words; return { ...x, wording: n, words: { ...(from !== undefined && { from }), ...(to !== undefined && { to }) } }; })}
+                className={clsx("block w-full rounded-xl border px-3 py-2 text-left", i.wording === n && !typed ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong")}>
+                <div className="truncate text-[13px] font-medium">{fillName(w.headline, i.who)}</div>
+                <div className="truncate text-xs text-faint">{fillName(w.message, i.who)}</div>
+              </button>
+            ))}
+          </div>
+          {typed && <p className="text-xs text-faint">Choosing one replaces the words you typed. You can undo it.</p>}
+        </Section>
+      )}
+      <Section title="Words on the card">
+        {(o.who || rawWord(i, "headline").includes("{name}")) && <Field label={o.who || "Name"}><TextInput id="inv-who" value={i.who} placeholder={o.whoExample} onChange={set("who")} /></Field>}
+        {words("kicker")}
+        {words("headline", { long: true })}
+        {words("message", { long: true })}
+        {words("from", { placeholder: i.kind === "wish" ? "With love, the Sharma family" : "Optional: the Sharma family" })}
+      </Section>
+      {i.kind === "invite" && (
+        <>
+          <Section title="When and where">
+            <Field label="Date"><TextInput id="inv-date" type="date" value={i.date} onChange={set("date")} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Starts"><TextInput id="inv-start" type="time" value={i.start} onChange={set("start")} /></Field>
+              <Field label="Ends (optional)"><TextInput id="inv-end" type="time" value={i.end} onChange={set("end")} /></Field>
+            </div>
+            <Field label="Place"><TextInput id="inv-venue" value={i.venue} placeholder="Our home, or the hall's name" onChange={set("venue")} /></Field>
+            <Field label="Address or map link" hint="A pasted map link goes in the message, not on the card."><TextInput id="inv-address" value={i.address} onChange={set("address")} /></Field>
+            <Field label="Anything else"><TextInput id="inv-extra" value={i.extra} placeholder="Dress code, no gifts please…" onChange={set("extra")} /></Field>
+          </Section>
+          <Section title="Replies">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Reply to"><TextInput id="inv-rsvpName" value={i.rsvpName} placeholder="Name" onChange={set("rsvpName")} /></Field>
+              <Field label="Phone"><TextInput id="inv-rsvpPhone" type="tel" value={i.rsvpPhone} onChange={set("rsvpPhone")} /></Field>
+            </div>
+            <Field label="Reply by (optional)"><TextInput id="inv-rsvpBy" type="date" value={i.rsvpBy} max={i.date || undefined} onChange={set("rsvpBy")} /></Field>
+            <Field label="QR code on the card" hint={i.qr === "rsvp" ? "Scanning opens a WhatsApp chat with you, with the reply ready to fill in." : i.qr === "map" ? "Scanning opens the place in Google Maps." : "Handy on printed cards."}>
+              <Select value={i.qr} onChange={(qr) => change((x) => ({ ...x, qr }))} options={[{ value: "none", label: "None" }, { value: "rsvp", label: "Reply on WhatsApp" }, { value: "map", label: "Open the map" }]} />
+            </Field>
+            {i.rsvpPhone.trim() && !doc.countryCode && !/^\s*(\+|00)/.test(i.rsvpPhone) && <Notice kind="warn">Add your country code (like +91) so the reply link works.</Notice>}
+          </Section>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Keeps what is being typed as typed; the saved text has {name} in place of the name. */
+function WordField({ i, k, change, long, placeholder }: { i: Invite; k: WordKey; change: Change; long?: boolean; placeholder?: string }) {
+  const value = word(i, k);
+  const on = (e: { target: { value: string } }) => { const v = e.target.value; change((x) => ({ ...x, words: { ...x.words, [k]: v } }), `word-${k}`); };
+  const tidy = () => change((x) => x, `tidy-${k}`);
+  return (
+    <Field label={LABELS[k]}>
+      {long ? <textarea id={`inv-${k}`} rows={k === "message" ? 3 : 2} value={value} placeholder={placeholder} onChange={on} onBlur={tidy} className={area} /> : <TextInput id={`inv-${k}`} value={value} placeholder={placeholder} onChange={on} onBlur={tidy} />}
+    </Field>
+  );
+}
+
+const EMOJI = ["🎉", "🎈", "🎁", "🥳", "❤️", "✨", "🙏", "🌸", "🎶", "🍕", "🍰", "🥂", "🐶", "🦄", "⚽", "👶"];
+
+export function ExtrasPanel({ i, change, select }: PanelProps & { select: (id: string) => void }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const add = (art: string) => {
+    const n = i.stickers.length;
+    const s = { id: newId(), art, x: n % 2 ? 0.82 : 0.18, y: 0.5 + ((n % 5) - 2) * 0.09, size: 0.16, turn: n % 2 ? 8 : -8 };
+    change((x) => ({ ...x, stickers: [...x.stickers, s] }));
+    select(s.id);
+  };
+  const pick = async () => {
+    const [path] = await pickFiles("image", false);
+    if (!path) return;
+    setBusy(true); setError("");
+    try { const p = await loadCardPhoto(path); change((x) => ({ ...x, photo: { ...p, ...(x.photo && { frame: x.photo.frame, size: x.photo.size }) } })); }
+    catch (e: any) { setError(String(e?.message ?? e)); }
+    setBusy(false);
+  };
+  const p = i.photo;
+  const set = (c: Partial<Photo>, group: string) => change((x) => (x.photo ? { ...x, photo: { ...x.photo, ...c } } : x), group);
+  const slider = (label: string, key: "size" | "zoom" | "panX" | "panY", min: number, max: number) => (
+    <label className="flex items-center gap-3 text-[13px] text-muted"><span className="w-24 shrink-0">{label}</span><Slider min={min} max={max} step={0.01} value={p![key]} onChange={(v) => set({ [key]: v }, `photo-${key}`)} /></label>
+  );
+  return (
+    <div className="space-y-6">
+      <Section title="Photo">
+        <div className="flex gap-2">
+          <Button className="flex-1" disabled={busy} icon={<ImagePlus size={16} />} onClick={pick}>{busy ? "Opening…" : p ? "Change photo" : "Add a photo"}</Button>
+          {p && <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => change((x) => ({ ...x, photo: null }))}>Remove</Button>}
+        </div>
+        {!p && <p className="text-xs text-faint">Or drop a picture anywhere on this window.</p>}
+        {error && <Notice kind="error">{error}</Notice>}
+        {p && (
+          <div className="space-y-2.5">
+            <Select<FrameShape> value={p.frame} onChange={(frame) => set({ frame }, "frame")} options={[{ value: "design", label: "Frame: best for this design" }, { value: "circle", label: "Circle" }, { value: "arch", label: "Arch" }, { value: "rounded", label: "Rounded" }, { value: "polaroid", label: "Instant photo" }]} />
+            {slider("Size", "size", 0.6, 1.6)}{slider("Zoom in", "zoom", 1, 3)}{slider("Left / right", "panX", 0, 1)}{slider("Up / down", "panY", 0, 1)}
+          </div>
+        )}
+      </Section>
+      <Section title="Stickers">
+        <div className="grid grid-cols-6 gap-1.5">
+          {STICKERS.map((s) => <button key={s.id} aria-label={`Add ${s.label}`} title={s.label} onClick={() => add(s.id)} className="flex aspect-square items-center justify-center rounded-lg border border-line bg-card hover:border-line-strong"><StickerIcon art={s.id} /></button>)}
+          {EMOJI.map((e) => <button key={e} aria-label={`Add ${e}`} onClick={() => add(e)} className="flex aspect-square items-center justify-center rounded-lg border border-line bg-card text-xl hover:border-line-strong">{e}</button>)}
+        </div>
+        <EmojiBox add={add} />
+        <p className="text-xs text-faint">Drag a sticker on the card to move it. Click it to change its size or remove it.</p>
+      </Section>
+    </div>
+  );
+}
+
+function EmojiBox({ add }: { add: (s: string) => void }) {
+  const [v, setV] = useState("");
+  const go = () => { const t = v.trim(); if (t) add([...t].slice(0, 8).join("")); setV(""); };
+  return (
+    <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); go(); }}>
+      <TextInput value={v} placeholder="Or paste any emoji" aria-label="Any emoji" onChange={(e) => setV(e.target.value)} />
+      <Button type="submit" disabled={!v.trim()}>Add</Button>
+    </form>
+  );
+}
+
+function StickerIcon({ art }: { art: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current?.getContext("2d");
+    if (!c) return;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 72, 72); c.translate(36, 36); drawSticker(c, art, 62);
+  }, [art]);
+  return <canvas ref={ref} width={72} height={72} className="h-9 w-9" />;
+}

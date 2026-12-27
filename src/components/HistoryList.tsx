@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, ExternalLink, FolderOpen } from "lucide-react";
+import { CalendarDays, CircleCheck, ExternalLink, FolderOpen, PartyPopper } from "lucide-react";
 import { openPath, revealPath, type HistoryEntry } from "../lib/api";
 import { bytes, dayLabel, savedPercent, timeShort } from "../lib/format";
 import { useStore } from "../lib/store";
@@ -9,6 +9,7 @@ export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty
   const profiles = useStore((s) => s.prefs.profiles);
   const openTool = useStore((s) => s.openTool);
   const openCalendar = useStore((s) => s.openCalendar);
+  const setView = useStore((s) => s.setView);
   if (!entries.length) return <div className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-faint">{empty ?? "Nothing here yet."}</div>;
   return (
     <ul className="divide-y divide-line/70">
@@ -30,6 +31,7 @@ export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty
                 <span className="font-semibold text-accent">{timeShort(e.at)}</span>
                 {tool && <Tag kind={categoryTag(tool.category)}>{tool.category === "pdf" ? "PDF" : tool.category === "photo" ? "Photo" : "Create"}</Tag>}
                 {isCal && <Tag kind="more">Calendar</Tag>}
+                {e.tool === "invites" && <Tag kind="more">Invites</Tag>}
                 {pct > 0 && <Tag kind="ok">−{pct}% · {bytes(e.before - e.after)} saved</Tag>}
                 {who && profiles.length > 1 && <span>{who.emoji} {who.name}</span>}
               </div>
@@ -37,6 +39,7 @@ export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty
             <div className="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
               {tool && <IconButton label={`Open ${tool.name} again`} onClick={() => openTool(tool.id)}><tool.icon size={15} /></IconButton>}
               {isCal && <IconButton label="Open calendar" onClick={() => openCalendar()}><CalendarDays size={15} /></IconButton>}
+              {e.tool === "invites" && <IconButton label="Open invites" onClick={() => setView({ name: "invites" })}><PartyPopper size={15} /></IconButton>}
               {first && <IconButton label="Open file" onClick={() => openPath(first)}><ExternalLink size={15} /></IconButton>}
               {first && <IconButton label="Show in folder" onClick={() => revealPath(first)}><FolderOpen size={15} /></IconButton>}
             </div>

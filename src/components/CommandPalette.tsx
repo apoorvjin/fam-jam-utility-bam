@@ -1,5 +1,5 @@
 import { Command } from "cmdk";
-import { CalendarDays, Clock, Receipt, Home, Moon, Settings, Star, Sun } from "lucide-react";
+import { CalendarDays, Clock, PartyPopper, Receipt, Home, Moon, Settings, Star, Sun } from "lucide-react";
 import { useEffect } from "react";
 import { PHOTO_PRESETS } from "../lib/presets";
 import { useStore } from "../lib/store";
@@ -70,6 +70,7 @@ export function CommandPalette() {
             <Command.Group heading="Go to">
               <Command.Item value="home today start" onSelect={go(() => setView({ name: "home" }))} className={itemCls}><Home size={16} /> Home</Command.Item>
               <Command.Item value="bills renewals due payments electricity rent insurance subscription emi" onSelect={go(() => setView({ name: "bills" }))} className={itemCls}><Receipt size={16} /> Bills &amp; renewals</Command.Item>
+              <Command.Item value="invites invitation party birthday wedding greeting card wishes diwali christmas eid holi rsvp guests guest list" onSelect={go(() => setView({ name: "invites" }))} className={itemCls}><PartyPopper size={16} /> Invites &amp; greeting cards</Command.Item>
               <Command.Item value="calendar events birthdays school dates import export ics google apple outlook" onSelect={go(() => openCalendar())} className={itemCls}><CalendarDays size={16} /> Calendar</Command.Item>
               <Command.Item value="recent history files made" onSelect={go(() => setView({ name: "recent" }))} className={itemCls}><Clock size={16} /> Recent</Command.Item>
               <Command.Item value="settings preferences family output folder" onSelect={go(() => setView({ name: "settings" }))} className={itemCls}><Settings size={16} /> Settings</Command.Item>
