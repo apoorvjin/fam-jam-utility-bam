@@ -219,6 +219,16 @@ A month calendar sits in the left pane, and the full calendar opens from it. Imp
 | ![](screenshots/74-invite-guests.png) | ![](screenshots/75-invite-send.png) |
 | **Cards already made** | **A greeting in Hindi** |
 | ![](screenshots/76-invites-my-cards.png) | ![](screenshots/77-wish-diwali-hindi.png) |
+| **Designs by style and colour** | **Your own colours** |
+| ![](screenshots/78-invites-by-style-and-colour.png) | ![](screenshots/79-invite-own-colours.png) |
+
+| A photo as the whole card, or a card finished in another app |
+|---|
+| ![](screenshots/80-invite-photo-card.png) |
+
+| All 119 designs, each in the first of its colour schemes |
+|---|
+| ![](screenshots/81-invite-all-designs.jpg) |
 
 ## Bills & renewals
 

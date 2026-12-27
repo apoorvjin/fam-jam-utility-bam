@@ -48,7 +48,7 @@ It works on Windows, macOS and Linux, and everything happens **on your own compu
 | Barcode maker | Code 128, EAN-13/8, UPC-A, ITF, Codabar and more, with check digits worked out for you. PNG, SVG or a label sheet |
 | Resume builder | A clean one-column resume with three designs and a live preview. It checks dates, gaps, wording and unsupported characters, and saves a PDF that applicant-tracking software reads correctly. Several resumes can be kept |
 
-**Invites** (in the sidebar): invitations and greeting cards for 38 occasions, from birthdays, weddings and housewarmings to Diwali, Eid, Christmas and Raksha Bandhan. Pick one of 38 designs (each in several colours), click the words on the card to change them, and add a photo or stickers. There is ready wording in English and, for many occasions, Hindi. The app keeps the guest list with replies and a head count, writes the WhatsApp or e-mail message for each guest, puts the event on the family calendar, and makes PDFs to print: single cards, several per sheet with cut marks, or a folded card. No watermark and no account. The plan and the comparison with other apps are in [docs/INVITES_PLAN.md](docs/INVITES_PLAN.md).
+**Invites** (in the sidebar): invitations and greeting cards for 121 occasions, from birthdays, weddings and housewarmings to Diwali, Onam, Eid, Christmas and "good luck". There are 119 designs, each in several colours, and any design works for any occasion. Search them, or filter by style and colour. Click the words on the card to change them, choose your own colours, and add stickers or a photo: in a frame, across the top, or as the whole card. A card finished in Canva or another app can be brought in as a picture and sent and printed from here. There is ready wording in English and, for many occasions, Hindi. The app keeps the guest list with replies and a head count, writes the WhatsApp or e-mail message for each guest, puts the event on the family calendar, and makes PDFs to print: single cards, several per sheet with cut marks, or a folded card. No watermark and no account. The plan and the comparison with other apps are in [docs/INVITES_PLAN.md](docs/INVITES_PLAN.md).
 
 **Bills & renewals** (in the sidebar): rent, electricity, subscriptions, insurance and fees with due dates, repeats (month-ends handled), autopay, a payment history and spending summaries. Bills show on the calendar with reminders, and export to CSV.
 
@@ -139,9 +139,9 @@ The sidebar, search and Home suggestions pick it up automatically.
 
 ```bash
 cargo test --workspace          # 71 tests: PDF and photo operations, calendar merging, reminders, subscriptions, vCard
-npm test                        # 175 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks, invitations and guest lists
+npm test                        # 189 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks, invitations and guest lists
 npm run build                   # type-check and build the interface
-tests/e2e/run.sh                # 49 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
+tests/e2e/run.sh                # 52 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
 ```
 
 The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all the PDF and photo tools, runs each one, and checks the files it writes. It also makes a QR code, a barcode and a resume PDF, adds a bill, imports birthdays, and makes an invitation with guests, a picture, a folded PDF and a calendar entry. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
