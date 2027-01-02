@@ -58,6 +58,8 @@ const FAKE = `window.YT={Player:function(el,o){let t0=0,at=0,on=false,ev=o.event
     log(true, 'YouTube song: the player loads and gives the song’s name');
 
     // The song has a beat every 0.5 s, from 20.30 s on. Tap on it, a little unevenly, the way a person would.
+    await page.getByRole('button', { name: 'Tap' }).click();
+    log(await page.getByText("The song isn't playing yet").count() === 1, 'YouTube song: tapping before it plays says what to do');
     const frame = page.frames().find((f) => f.url().includes('/song'));
     await frame.evaluate(() => { window.__song.seekTo(20); window.__song.playVideo(); });
     await page.waitForTimeout(600);
@@ -67,9 +69,10 @@ const FAKE = `window.YT={Player:function(el,o){let t0=0,at=0,on=false,ev=o.event
       const t = setInterval(() => { if (window.__song.getCurrentTime() >= next + (((n * 7) % 5) - 2) * 0.008) { parent.postMessage({ tap: 1 }, '*'); next += 0.5; if (++n === 14) { clearInterval(t); done(); } } }, 2);
     }));
     await page.waitForTimeout(300);
+    const going = await frame.evaluate(() => window.__song.getPlayerState() === 1);
     const tap = await text('[data-testid="tap-result"]'); const start = await page.getByLabel('Start of the song').inputValue();
     const [m, s] = start.split(':'); const at = m * 60 + +s; const off = Math.abs(((at - 20.3) / 0.5) - Math.round((at - 20.3) / 0.5)) * 0.5;
-    log(/^1(19|20|21) beats/.test(tap) && off < 0.09, 'YouTube song: tapping finds its beat and the start lands on one', `${tap.split('.')[0]}, starts at ${start}`);
+    log(/^1(19|20|21) beats/.test(tap) && off < 0.09 && going, 'YouTube song: tapping finds its beat and the start lands on one', `${tap.split('.')[0]}, starts at ${start}`);
     if (OUT) await page.screenshot({ path: path.join(OUT, 'song-tapped.png') });
 
     // Play: YouTube's player starts at the chosen moment, and the pictures follow it even though it starts late.

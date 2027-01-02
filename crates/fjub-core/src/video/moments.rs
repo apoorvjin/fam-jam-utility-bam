@@ -65,7 +65,7 @@ fn small((w, h): (u32, u32)) -> (u32, u32) {
 }
 
 fn grey(rgb: &[u8]) -> Vec<f32> {
-    rgb.chunks_exact(3).map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32).collect()
+    rgb.as_chunks::<3>().0.iter().map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32).collect()
 }
 
 /// A code made of which neighbour is brighter, on a 9×8 version of the picture.
@@ -111,7 +111,7 @@ fn mark(rgb: &[u8], w: usize, h: usize, eyes: Option<&Detector>) -> (Mark, Vec<f
     let detail = best.iter().sum::<f64>() / best.len().max(1) as f64;
     let sharp = ((detail / spread.sqrt()).ln() / 4.0).clamp(0.0, 1.0);
 
-    let colour = rgb.chunks_exact(3).map(|p| (*p.iter().max().unwrap() - *p.iter().min().unwrap()) as f64).sum::<f64>() / n / 255.0;
+    let colour = rgb.as_chunks::<3>().0.iter().map(|p| (*p.iter().max().unwrap() - *p.iter().min().unwrap()) as f64).sum::<f64>() / n / 255.0;
     let mut m = Mark { sharp, light: mean / 255.0, colour, look: look_of(&g, w, h), at: (0.5, 0.5), ..Mark::default() };
 
     // Where the detail is, pulled toward the middle.

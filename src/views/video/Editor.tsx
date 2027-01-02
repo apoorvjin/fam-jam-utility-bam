@@ -13,6 +13,7 @@ import { FPS, title, type Clip, type Item, type Media, type Music, type Video } 
 import { lengthBeats } from "../../lib/video/plan";
 import { Player } from "../../lib/video/player";
 import { useVideos } from "../../lib/video/store";
+import { forgetItems } from "../../lib/video/titles";
 import { ClipPanel } from "./ClipPanel";
 import { EventPicker, type FromEvent } from "./EventPicker";
 import { FinishPanel } from "./FinishPanel";
@@ -65,9 +66,10 @@ export function Editor({ start, first, close }: { start: Video; first?: First; c
     player.open(); player.onTrouble = setTrouble;
     return () => { player.close(); stop.current?.abort(); };
   }, [player]);
+  // Shown at once, and again when the lettering for titles has loaded.
   const [fonts, setFonts] = useState(false);
-  useEffect(() => { let on = true; cardFonts().catch(() => {}).finally(() => on && setFonts(true)); return () => { on = false; }; }, []);
-  useEffect(() => { if (fonts) player.show(v); }, [player, v, fonts]);
+  useEffect(() => { let on = true; cardFonts().catch(() => {}).finally(() => { if (on) { forgetItems(); setFonts(true); } }); return () => { on = false; }; }, []);
+  useEffect(() => { player.show(v); }, [player, v, fonts]);
   useEffect(() => { player.outside = { get working() { return !!dock.current?.working; }, play: (t) => dock.current?.play(t), pause: () => dock.current?.pause(), now: () => dock.current?.now() ?? null }; }, [player]);
 
   const add = useCallback(async (f: First) => {

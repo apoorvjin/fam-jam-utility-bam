@@ -210,14 +210,15 @@ export class Player {
     o.connect(g).connect(a.destination); o.start(at); o.stop(at + 0.06);
   }
 
-  pause() {
+  /** `keepSong` stops the pictures but lets YouTube's player carry on. */
+  pause(keepSong = false) {
     const was = this.playing;
     this.playing = false;
     cancelAnimationFrame(this.raf);
     this.mixing?.abort(); this.mixing = null;
     try { this.source?.stop(); } catch { /* not started yet */ }
     this.source = null;
-    if (was) { this.outside?.pause(); this.redraw(); this.tell(); }
+    if (was) { if (!keepSong) this.outside?.pause(); this.redraw(); this.tell(); }
   }
 
   open() { this.gone = false; }

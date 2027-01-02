@@ -243,7 +243,7 @@ impl Canvas {
 
     fn fill(&mut self, k: [u8; 3], alpha: f64) {
         let a = (alpha.clamp(0.0, 1.0) * 256.0) as u32;
-        for p in self.px.chunks_exact_mut(3) {
+        for p in self.px.as_chunks_mut::<3>().0 {
             for (v, c) in p.iter_mut().zip(k) {
                 *v = ((*v as u32 * (256 - a) + c as u32 * a) >> 8) as u8;
             }
@@ -270,7 +270,7 @@ impl Canvas {
             }
             let from = &art.as_raw()[((y * aw + x0) * 4) as usize..((y * aw + x1) * 4) as usize];
             let to = (((oy + y) * self.w as i64 + ox + x0) * 3) as usize;
-            for (p, q) in self.px[to..].chunks_exact_mut(3).zip(from.chunks_exact(4)) {
+            for (p, q) in self.px[to..].as_chunks_mut::<3>().0.iter_mut().zip(from.as_chunks::<4>().0) {
                 let t = (q[3] as u32 * a) >> 8;
                 if t > 0 {
                     for c in 0..3 {

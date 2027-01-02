@@ -26,6 +26,9 @@ type Made = { canvas: HTMLCanvasElement; box: Box };
 const made = new Map<string, Made>();
 const lookOf = (i: Item) => JSON.stringify([i.kind, i.text, i.font, i.color, i.look, i.size, i.turn]);
 
+/** Draw them again: the lettering has arrived. */
+export const forgetItems = () => made.clear();
+
 /** A title or sticker as a picture for a frame `W`×`H`, and its size as parts of that frame. */
 export function drawItem(i: Item, W: number, H: number): Made {
   const key = `${lookOf(i)} ${W} ${H}`;

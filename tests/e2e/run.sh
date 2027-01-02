@@ -18,7 +18,7 @@ node "$E2E/pdfs.cjs" "$WORK/fx"
 if [ "${SKIP_BUILD:-}" != 1 ]; then (cd "$ROOT" && npm run build --silent && cargo build -p fam-jam-utility-bam --features tauri/custom-protocol --quiet); fi
 
 export DISPLAY=:99
-Xvfb :99 -screen 0 1440x900x24 >/dev/null 2>&1 & XVFB=$!
+Xvfb :99 -screen 0 "${SCREEN:-1440x900x24}" >/dev/null 2>&1 & XVFB=$!
 mkdir -p "$WORK/home/.config"
 ln -s "$WORK/fx/Pictures" "$WORK/home/Pictures"
 echo 'XDG_PICTURES_DIR="$HOME/Pictures"' >"$WORK/home/.config/user-dirs.dirs"

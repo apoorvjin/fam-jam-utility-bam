@@ -105,7 +105,9 @@ function YouTube({ m, setMusic, dock, state, player }: { m: Extract<Music, { kin
   const tap = () => {
     const { m: now, taps: before } = live.current;
     if (!now) return;
-    if (player.playing) player.pause();
+    if (player.playing) player.pause(true);
+    if (state === "ready" && dock.current?.now() === null) { setError("The song isn't playing yet. Press play on it, above, then tap along."); return; }
+    setError("");
     // With the player: the song's own time. Without it: any clock does, as only the gaps matter.
     const t = state === "ready" ? dock.current?.time() : performance.now() / 1000;
     if (t === null || t === undefined) return;

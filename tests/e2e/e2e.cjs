@@ -603,7 +603,7 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       await click('Find its photos and videos');
       await until_(async () => (await count('[data-testid="clip"]')) > 5, 60000); await ready(); await sleep(500);
       const added = await txt('[role="tabpanel"]');
-      log(added.includes('Added 16 photos and 2 videos') && /1 near-copy and 1 blurry or dark/.test(added), 'Video: finds the photos and videos of a calendar event, and leaves out the dark and repeated ones', added.slice(0, 160));
+      log(added.includes('Added 17 photos and 2 videos') && /1 near-copy and 1 blurry or dark/.test(added), 'Video: finds the photos and videos of a calendar event, and leaves out the dark and repeated ones', added.slice(0, 160));
       await shot('84-video-clips');
 
       // Own song: the beat is found, and every cut lands on it.

@@ -42,12 +42,13 @@ case "$TARGET" in
       --extra-cflags="-mmacosx-version-min=$MIN" --extra-ldflags="-mmacosx-version-min=$MIN")
     [ "$(uname -m)" = "$CLANG_ARCH" ] || PLATFORM+=(--enable-cross-compile)
     ;;
-  *windows*) PLATFORM+=(--enable-mediafoundation --enable-encoder=h264_mf --extra-ldflags=-static) ;;
+  *windows*) PLATFORM+=(--enable-w32threads --enable-mediafoundation --enable-encoder=h264_mf --extra-ldflags=-static) ;;
 esac
+case "$TARGET" in *windows*) ;; *) PLATFORM+=(--enable-pthreads) ;; esac
 
 list() { tr -s ' \n' ',,' <<<"$*" | sed 's/,$//'; }
 ./configure --disable-everything --disable-autodetect --disable-doc --disable-debug --disable-network \
-  --disable-ffprobe --disable-ffplay --enable-pthreads \
+  --disable-ffprobe --disable-ffplay \
   --enable-protocol=file,pipe \
   --enable-demuxer="$(list mov matroska avi mpegts mpegps asf flv dv mp3 aac ac3 flac ogg wav aiff amr caf rawvideo pcm_f32le)" \
   --enable-decoder="$(list h264 hevc mpeg4 mpeg2video mpeg1video mjpeg vp8 vp9 prores h263 msmpeg4v3 wmv2 wmv3 vc1 dvvideo rawvideo \

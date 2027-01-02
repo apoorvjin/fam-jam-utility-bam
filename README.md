@@ -1,7 +1,7 @@
 # Fam Jam Utility Bam
 
 A private desktop toolbox for everyday PDF and photo jobs, made for a person or a family.
-It works on Windows, macOS and Linux, and everything happens **on your own computer**: no uploads, no account, no subscription.
+It works on Windows, macOS and Linux, and your files stay **on your own computer**: no uploads, no account, no subscription.
 
 <p align="center"><img src="docs/screenshot-home.png" width="820" alt="Home screen"></p>
 <p align="center">
@@ -11,7 +11,7 @@ It works on Windows, macOS and Linux, and everything happens **on your own compu
 
 ## What it can do (version 1.0)
 
-**[Product guide (PDF)](docs/Fam-Jam-Utility-Bam-Product-Guide.pdf)**: every feature with screenshots, in 25 pages.
+**[Product guide (PDF)](docs/Fam-Jam-Utility-Bam-Product-Guide.pdf)**: every feature with screenshots, in 28 pages.
 
 **PDF tools**
 
@@ -51,6 +51,14 @@ It works on Windows, macOS and Linux, and everything happens **on your own compu
 | Resume builder | A clean one-column resume with three designs and a live preview. It checks dates, gaps, wording and unsupported characters, and saves a PDF that applicant-tracking software reads correctly. Several resumes can be kept |
 
 **Invites** (in the sidebar): invitations and greeting cards for 121 occasions, from birthdays, weddings and housewarmings to Diwali, Onam, Eid, Christmas and "good luck". There are 119 designs, each in several colours, and any design works for any occasion. Search them, or filter by style and colour. Click the words on the card to change them, choose your own colours, and add stickers or a photo: in a frame, across the top, or as the whole card. A card finished in Canva or another app can be brought in as a picture and sent and printed from here. There is ready wording in English and, for many occasions, Hindi. The app keeps the guest list with replies and a head count, writes the WhatsApp or e-mail message for each guest, puts the event on the family calendar, and makes PDFs to print: single cards, several per sheet with cut marks, or a folded card. No watermark and no account. The plan and the comparison with other apps are in [docs/INVITES_PLAN.md](docs/INVITES_PLAN.md).
+
+**Video Create** (in the sidebar): reels from your own photos and clips, cut to the beat of a song.
+
+- **Start** from a folder, chosen files, or a calendar event ("Goa trip"): the app finds the photos and videos from those dates. iPhone photos (HEIC) and HDR videos work.
+- **Suggestions:** blurry, dark and repeated shots are left out, the liveliest moments and faces are preferred, and every cut lands on a beat.
+- **Music, two ways.** With your own music file, the app finds the beat and saves the song in the video. With a YouTube link, the song plays in YouTube's own player while you tap along, and the clips are cut to your taps. That song is not saved in the video; the app tells you where to start it when you add it in Instagram.
+- **Adjust:** reorder, trim, swap, crop, zoom, change the speed, and choose how each clip comes in. Add titles and stickers with the lettering and drawings from Invites. Everything can be undone.
+- **Save** as MP4: upright for Reels and Stories (1080 × 1920), portrait, square or wide. No watermark.
 
 **Bills & renewals** (in the sidebar): rent, electricity, subscriptions, insurance and fees with due dates, repeats (month-ends handled), autopay, a payment history and spending summaries. Bills show on the calendar with reminders, and export to CSV.
 
@@ -113,7 +121,8 @@ npm run app:build    # build an installer for this computer → target/release/b
 
 ```
 fam-jam-utility-bam/
-├─ crates/fjub-core/     Processing engine in Rust: PDF (lopdf) and photos (image + fast_image_resize).
+├─ crates/fjub-core/     Processing engine in Rust: PDF (lopdf), photos (image + fast_image_resize) and video
+│                        (finding moments and beats, drawing and mixing; FFmpeg only reads and writes the files).
 │                        No UI, unit-tested on its own.
 ├─ src-tauri/            Desktop app (Tauri 2): background jobs with progress and cancel,
 │                        recent list and settings stored as JSON in the app data folder.
@@ -129,6 +138,9 @@ fam-jam-utility-bam/
 - **iPhone HEIC** photos are decoded inside the app (libheif compiled to WebAssembly), so it works the same on every computer.
 - Every tool writes to a temporary file and renames it at the end, so you never get a half-written file.
 
+- **Video Create** works out every picture of a video once, in `src/lib/video/plan.ts`. The preview and the saved file both follow that list, so they match.
+- **FFmpeg** ships inside the Mac and Windows apps (`scripts/build-ffmpeg.sh` builds it, `src-tauri/engine.conf.json` adds it). On Linux, or when building the app yourself, install FFmpeg first (`sudo apt install ffmpeg`, `brew install ffmpeg`). Licences: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+
 ### Adding a new tool
 
 1. Add the processing function to `crates/fjub-core` (with a test).
@@ -140,13 +152,14 @@ The sidebar, search and Home suggestions pick it up automatically.
 ### Tests
 
 ```bash
-cargo test --workspace          # 71 tests: PDF and photo operations, calendar merging, reminders, subscriptions, vCard
-npm test                        # 189 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks, invitations and guest lists
+cargo test --workspace          # 85 tests: PDF, photo and video operations, calendar merging, reminders, subscriptions, vCard
+npm test                        # 205 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks, invitations and guest lists, cutting videos to a beat
 npm run build                   # type-check and build the interface
-tests/e2e/run.sh                # 54 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
+tests/e2e/run.sh                # 63 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots
+node tests/e2e/song.cjs         # 7 checks of Video Create with a YouTube song, using a stand-in for YouTube's player
 ```
 
-The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all the PDF and photo tools, runs each one, and checks the files it writes. It also makes a QR code, a barcode and a resume PDF, adds a bill, imports birthdays, and makes an invitation with guests, a picture, a folded PDF and a calendar entry. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
+The end-to-end suite starts the real desktop app with `tauri-driver`, loads files into all the PDF and photo tools, runs each one, and checks the files it writes. It also makes a QR code, a barcode and a resume PDF, adds a bill, imports birthdays, and makes an invitation with guests, a picture, a folded PDF and a calendar entry. It makes a reel from a calendar event and a song, and compares the saved video with the preview. It also imports a school calendar three times and updates an exported calendar file. (`ONLY=calendar tests/e2e/run.sh` runs only some steps.) For example, it checks that the exam photo lands between 20 and 50 KB, that GPS data is gone, and that a wrong password is rejected. `run.sh` lists what it needs at the top.
 
 Every push runs all of them in GitHub Actions. See **[docs/FEATURES.md](docs/FEATURES.md)** for a screenshot of every tool before and after it runs.
 
@@ -159,6 +172,7 @@ Every push runs all of them in GitHub Actions. See **[docs/FEATURES.md](docs/FEA
 - Reminders only fire while the app is open.
 - Invites has no online reply page, because that needs a server. Guests reply on WhatsApp through a link or QR code, and you mark the answer in the guest list. WhatsApp doesn't let an app attach the picture, so you paste it into the chat.
 - The resume builder supports Latin-script text. Hindi and other complex scripts are flagged as unsupported rather than printed wrongly. There is no Word export yet.
+- Video Create keeps one song per video and has no automatic captions. YouTube's player needs the internet, and a few songs don't allow playing outside YouTube; you can then play them in your browser and tap along. Instagram may mute a video that has a well-known song saved in it.
 - Phone sync for the calendar is not included. Use .ics import and export.
 
 See [PLAN.md](PLAN.md) for the roadmap, including OCR, white-background passport photos and a scan cleaner.

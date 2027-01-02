@@ -83,6 +83,10 @@ for k in range(14): shot_at(scene(*((1600,1200) if k % 3 else (1200,1600)), k, s
 shot_at(scene(1600, 1200, 2, sun=0.32, boat=0.65), "IMG_0120_again.jpg", stamp(10, 13, 15))
 shot_at(Image.new("RGB", (1600, 1200), (6, 6, 9)), "IMG_0121_dark.jpg", stamp(10, 20, 0))
 shot_at(scene(1600, 1200, 7), "IMG_0300_other.jpg", stamp(60, 12, 0))
+# One straight from an iPhone (HEIC); its date comes from the file when there is no camera note.
+scene(1600, 1200, 9, sun=0.8, boat=0.2).save(FX + "/h.png")
+subprocess.run(["heif-enc", "-q", "70", "-o", TRIP + "/IMG_0200.HEIC", FX + "/h.png"], check=True, stdout=subprocess.DEVNULL)
+os.remove(FX + "/h.png"); os.utime(TRIP + "/IMG_0200.HEIC", ((T - timedelta(days=8)).timestamp() + 54000 if hasattr(T, "timestamp") else __import__("time").mktime((T - timedelta(days=8)).timetuple()) + 54000,) * 2)
 def ff(*a, **k): subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, **k)
 def clip(name, k, when, secs=8, w=960, h=540):
     wide = scene(w * 2, h, k, sun=0.6, boat=0.5)

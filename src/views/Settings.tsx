@@ -118,8 +118,9 @@ export default function Settings() {
           <Section title="Privacy">
             <p>🔒 Everything happens on this computer. Files are never uploaded, there is no account and nothing is tracked.</p>
             <p>Settings and the recent list are stored in this computer’s app data folder. Clearing the recent list never deletes files.</p>
+            <p>The app uses the internet only when you ask: to follow a web calendar, play a YouTube song in Video Create, or open WhatsApp, e-mail or a map.</p>
           </Section>
-          <div className="pt-2 text-xs text-faint">Fam Jam Utility Bam · version 1.0.0</div>
+          <div className="pt-2 text-xs text-faint">Fam Jam Utility Bam · version 1.0.0. Video Create uses FFmpeg (ffmpeg.org), a separate free program under the LGPL 2.1 licence.</div>
         </Card>
       </div>
     </div>

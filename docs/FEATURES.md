@@ -230,6 +230,24 @@ A month calendar sits in the left pane, and the full calendar opens from it. Imp
 |---|
 | ![](screenshots/81-invite-all-designs.jpg) |
 
+## Video Create
+
+Reels from your own photos and clips, cut to the beat of a song.
+
+| Start from a folder, files or the calendar | The photos of a calendar event |
+|---|---|
+| ![](screenshots/82-video-home.png) | ![](screenshots/83-video-event.png) |
+| **The best moments, already arranged** | **Your own song: the beat is found for you** |
+| ![](screenshots/84-video-clips.png) | ![](screenshots/86-video-music.png) |
+| **Change or swap a clip** | **Titles and stickers** |
+| ![](screenshots/87-video-edit-clip.png) | ![](screenshots/88-video-titles.png) |
+| **Save it** | **A YouTube song: tap along** |
+| ![](screenshots/89-video-finish.png) | ![](screenshots/90-video-youtube.png) |
+| **Then add the song in Instagram** | **My videos** |
+| ![](screenshots/91-video-instagram-steps.png) | ![](screenshots/92-video-my-videos.png) |
+
+The YouTube pictures were taken without the internet, so they show what happens when YouTube's player can't load.
+
 ## Bills & renewals
 
 | No bills yet | Adding a bill |
