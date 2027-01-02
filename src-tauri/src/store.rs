@@ -1,4 +1,4 @@
-//! Small JSON documents the screens keep (bills, resumes, invites). Each save keeps the
+//! Small JSON documents the screens keep (bills, resumes, invites, videos). Each save keeps the
 //! previous version next to it as `<name>.json.bak`, so a bad save can be recovered.
 
 use std::sync::Mutex;
@@ -9,7 +9,7 @@ use tauri::AppHandle;
 use crate::history;
 
 static LOCK: Mutex<()> = Mutex::new(());
-const NAMES: &[&str] = &["bills", "resumes", "invites"];
+const NAMES: &[&str] = &["bills", "resumes", "invites", "videos"];
 
 fn path(app: &AppHandle, name: &str) -> Result<std::path::PathBuf, String> {
     if !NAMES.contains(&name) {

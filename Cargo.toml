@@ -10,3 +10,7 @@ strip = true
 
 [profile.dev.package."*"]
 opt-level = 2
+
+# Making a video (and its tests) is far too slow without optimising the engine and the libraries it uses.
+[profile.dev.package.fjub-core]
+opt-level = 3

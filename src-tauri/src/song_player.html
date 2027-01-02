@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Song</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{position:absolute;inset:0;width:100%;height:100%}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+// Talks to the app's window: the song's name, its time, and whether it is playing.
+const id = new URLSearchParams(location.search).get("v") || "";
+const say = (m) => parent.postMessage({ from: "fjub-song", id, ...m }, "*");
+let player;
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("p", {
+    width: "100%", height: "100%", videoId: id,
+    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    events: {
+      onReady: () => { const d = player.getVideoData ? player.getVideoData() : {}; say({ type: "ready", title: d.title || "", by: d.author || "", length: player.getDuration() || 0 }); },
+      onStateChange: (e) => say({ type: "state", playing: e.data === 1, t: player.getCurrentTime() }),
+      onError: (e) => say({ type: "error", code: e.data }),
+    },
+  });
+};
+setInterval(() => { if (player && player.getCurrentTime && player.getPlayerState() === 1) say({ type: "time", t: player.getCurrentTime() }); }, 100);
+addEventListener("message", (e) => {
+  if (e.source !== parent || !player || !player.playVideo) return;
+  const m = e.data || {};
+  if (m.cmd === "seek") player.seekTo(m.t, true);
+  if (m.cmd === "play") { if (m.t != null) player.seekTo(m.t, true); player.playVideo(); }
+  if (m.cmd === "pause") player.pauseVideo();
+});
+const s = document.createElement("script");
+s.src = "https://www.youtube.com/iframe_api";
+s.onerror = () => say({ type: "error", code: "offline" });
+document.head.append(s);
+</script>
+</body>
+</html>

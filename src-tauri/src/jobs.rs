@@ -11,6 +11,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::history::{self, HistoryEntry};
 use crate::tools::{self, Outcome};
+use crate::video;
 
 #[derive(Default)]
 pub struct Jobs {
@@ -52,13 +53,18 @@ pub fn run_tool(app: AppHandle, jobs: tauri::State<'_, Jobs>, tool: String, para
         cancel,
     );
     tauri::async_runtime::spawn_blocking(move || {
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tools::run(&tool, &params, &progress)))
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if tool.starts_with("video.") { video::run(&app, &tool, &params, &progress) } else { tools::run(&tool, &params, &progress) }
+        }))
             .unwrap_or_else(|_| Err(Error::invalid("Something went wrong while processing this file")));
         let event = match result {
             Ok(outcome) => {
-                let entry = HistoryEntry::new(&tool, &outcome, &profile);
-                let _ = history::append(&app, entry);
-                let _ = app.emit("history://changed", ());
+                // Looking and listening don't make anything, so they aren't listed in "Recent".
+                if !outcome.summary.is_empty() {
+                    let entry = HistoryEntry::new(&tool, &outcome, &profile);
+                    let _ = history::append(&app, entry);
+                    let _ = app.emit("history://changed", ());
+                }
                 DoneEvent { id, ok: true, cancelled: false, outcome: Some(outcome), error: None, needs_password: false }
             }
             Err(e) => DoneEvent {

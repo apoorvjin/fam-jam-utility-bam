@@ -1,0 +1,31 @@
+name: Video engine
+description: Builds the small FFmpeg that ships inside the app (or takes it from the cache).
+inputs:
+  target:
+    description: Rust target, e.g. aarch64-apple-darwin
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      id: kept
+      with:
+        path: src-tauri/binaries
+        key: engine-${{ inputs.target }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+    - uses: msys2/setup-msys2@v2
+      if: runner.os == 'Windows'
+      with:
+        msystem: MINGW64
+        install: make diffutils tar xz curl mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm mingw-w64-x86_64-pkgconf mingw-w64-x86_64-ffmpeg
+    - if: runner.os == 'Windows' && steps.kept.outputs.cache-hit != 'true'
+      shell: msys2 {0}
+      run: scripts/build-ffmpeg.sh ${{ inputs.target }}
+    - if: runner.os == 'Windows'
+      shell: msys2 {0}
+      # The tests make their videos with the full FFmpeg.
+      run: cygpath -w /mingw64/bin >>"$(cygpath "$GITHUB_PATH")"
+    - if: runner.os == 'macOS' && steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        command -v nasm >/dev/null || brew install nasm
+        scripts/build-ffmpeg.sh ${{ inputs.target }}

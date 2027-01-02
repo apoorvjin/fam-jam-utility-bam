@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, ExternalLink, FolderOpen, PartyPopper } from "lucide-react";
+import { CalendarDays, CircleCheck, Clapperboard, ExternalLink, FolderOpen, PartyPopper } from "lucide-react";
 import { openPath, revealPath, type HistoryEntry } from "../lib/api";
 import { bytes, dayLabel, savedPercent, timeShort } from "../lib/format";
 import { useStore } from "../lib/store";
@@ -32,6 +32,7 @@ export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty
                 {tool && <Tag kind={categoryTag(tool.category)}>{tool.category === "pdf" ? "PDF" : tool.category === "photo" ? "Photo" : "Create"}</Tag>}
                 {isCal && <Tag kind="more">Calendar</Tag>}
                 {e.tool === "invites" && <Tag kind="more">Invites</Tag>}
+                {e.tool === "video.make" && <Tag kind="more">Video</Tag>}
                 {pct > 0 && <Tag kind="ok">−{pct}% · {bytes(e.before - e.after)} saved</Tag>}
                 {who && profiles.length > 1 && <span>{who.emoji} {who.name}</span>}
               </div>
@@ -40,6 +41,7 @@ export function HistoryList({ entries, empty }: { entries: HistoryEntry[]; empty
               {tool && <IconButton label={`Open ${tool.name} again`} onClick={() => openTool(tool.id)}><tool.icon size={15} /></IconButton>}
               {isCal && <IconButton label="Open calendar" onClick={() => openCalendar()}><CalendarDays size={15} /></IconButton>}
               {e.tool === "invites" && <IconButton label="Open invites" onClick={() => setView({ name: "invites" })}><PartyPopper size={15} /></IconButton>}
+              {e.tool === "video.make" && <IconButton label="Open Video Create" onClick={() => setView({ name: "video" })}><Clapperboard size={15} /></IconButton>}
               {first && <IconButton label="Open file" onClick={() => openPath(first)}><ExternalLink size={15} /></IconButton>}
               {first && <IconButton label="Show in folder" onClick={() => revealPath(first)}><FolderOpen size={15} /></IconButton>}
             </div>

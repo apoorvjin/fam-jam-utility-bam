@@ -4,3 +4,4 @@ target/
 src-tauri/gen/
 *.fjub-tmp
 .DS_Store
+/src-tauri/binaries/

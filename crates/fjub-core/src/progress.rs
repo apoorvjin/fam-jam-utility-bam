@@ -31,6 +31,12 @@ impl Progress {
         Ok(())
     }
 
+    /// The stretch of this progress from `from` to `to`, for one step of a longer job.
+    pub fn part(&self, from: f32, to: f32) -> Progress {
+        let whole = self.callback.clone();
+        Self { callback: Arc::new(move |f, m| whole(from + (to - from) * f, m)), cancelled: self.cancelled.clone() }
+    }
+
     /// Progress for item `i` of `n`.
     pub fn item(&self, i: usize, n: usize, message: &str) -> Result<()> {
         self.step(if n == 0 { 1.0 } else { i as f32 / n as f32 }, message)

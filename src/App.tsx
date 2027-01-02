@@ -18,6 +18,7 @@ import Settings from "./views/Settings";
 
 // Loaded when first opened: the drawings and lettering would slow down starting the app.
 const Invites = lazy(() => import("./views/Invites"));
+const Videos = lazy(() => import("./views/Videos"));
 
 function useTheme() {
   const theme = useStore((s) => s.prefs.theme);
@@ -64,6 +65,7 @@ export default function App() {
         {view.name === "calendar" && <CalendarView key={view.key} date={view.date} />}
         {view.name === "bills" && <Bills />}
         {view.name === "invites" && <Suspense fallback={null}><Invites key={view.key} /></Suspense>}
+        {view.name === "video" && <Suspense fallback={null}><Videos key={view.key} /></Suspense>}
         {view.name === "category" && <Category category={view.category} />}
         {view.name === "tool" && ToolView && <ToolView key={view.key} presetId={view.presetId} />}
       </main>

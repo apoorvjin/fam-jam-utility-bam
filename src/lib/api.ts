@@ -159,7 +159,12 @@ export async function writeFileBytes(path: string, bytes: Uint8Array): Promise<s
 }
 
 // ----------------------------------------------------------------- dialogs & OS
-export async function pickFiles(kind: "pdf" | "image" | "calendar" | "contacts" | "any", multiple = true): Promise<string[]> {
+export const PHOTO_TYPES = ["jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "tif", "tiff", "gif"];
+export const VIDEO_TYPES = ["mp4", "mov", "m4v", "avi", "mkv", "webm", "mts", "m2ts", "3gp", "3g2", "mpg", "mpeg", "wmv", "flv", "dv"];
+export const SONG_TYPES = ["mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "aif", "aiff", "wma"];
+const bothCases = (l: string[]) => [...l, ...l.map((x) => x.toUpperCase())];
+
+export async function pickFiles(kind: "pdf" | "image" | "calendar" | "contacts" | "media" | "song" | "any", multiple = true): Promise<string[]> {
   if (!isDesktop) return [];
   const { open } = await import("@tauri-apps/plugin-dialog");
   const filters =
@@ -171,6 +176,10 @@ export async function pickFiles(kind: "pdf" | "image" | "calendar" | "contacts" 
           ? [{ name: "Calendar files", extensions: ["ics", "ICS", "ical", "icalendar"] }]
           : kind === "contacts"
             ? [{ name: "Contacts (vCard or CSV)", extensions: ["vcf", "VCF", "csv", "CSV"] }]
+            : kind === "media"
+              ? [{ name: "Photos and videos", extensions: bothCases([...PHOTO_TYPES, ...VIDEO_TYPES]) }]
+              : kind === "song"
+                ? [{ name: "Music", extensions: bothCases(SONG_TYPES) }]
             : undefined;
   const res = await open({ multiple, directory: false, filters });
   if (!res) return [];

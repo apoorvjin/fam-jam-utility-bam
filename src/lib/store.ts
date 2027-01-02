@@ -55,6 +55,7 @@ export type View =
   | { name: "tool"; tool: string; presetId?: string; key: number }
   | { name: "bills" }
   | { name: "invites"; key?: number }
+  | { name: "video"; key?: number }
   | { name: "settings" }
   | { name: "calendar"; date?: string; key?: number };
 

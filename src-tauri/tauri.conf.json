@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost blob: data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost blob: data:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' blob:; font-src 'self' data:",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost blob: data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost blob: data:; media-src 'self' asset: http://asset.localhost blob: data:; frame-src http://localhost:*; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' blob:; font-src 'self' data:",
       "assetProtocol": {
         "enable": true,
         "scope": {
@@ -40,13 +40,18 @@
     "targets": "all",
     "category": "Utility",
     "shortDescription": "Private PDF & photo toolbox for the family",
-    "longDescription": "Merge, split, compress and convert PDFs; resize photos to any size or file size; passport photo sheets and more. Everything runs offline on your computer.",
+    "longDescription": "Merge, split, compress and convert PDFs; resize photos to any size or file size; passport photo sheets, invitations, reels and more. Your files stay on your computer.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "depends": ["ffmpeg"]
+      }
+    }
   }
 }

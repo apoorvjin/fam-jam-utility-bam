@@ -1,7 +1,7 @@
-// Small saved documents (bills, resumes, invites) kept as JSON in the app's data folder.
+// Small saved documents (bills, resumes, invites, videos) kept as JSON in the app's data folder.
 import { call, isDesktop } from "./api";
 
-export type DocName = "bills" | "resumes" | "invites";
+export type DocName = "bills" | "resumes" | "invites" | "videos";
 
 export const docs = {
   async get<T>(name: DocName): Promise<T | null> {

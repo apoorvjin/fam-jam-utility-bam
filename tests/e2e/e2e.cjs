@@ -580,6 +580,106 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       await click('Invites');
     });
 
+    // ------------------------------------------------------------------ Video Create
+    await step('video', async () => {
+      const cp = require('child_process');
+      const css = (q) => driver.findElement(By.css(q));
+      const txt = async (q) => (await driver.executeScript('return document.querySelector(arguments[0])?.innerText ?? ""', q)).replace(/\n+/g, ' | ');
+      const tab = async (t) => { await driver.findElement(By.xpath(`//*[@role="tab"][contains(., "${t}")]`)).click(); await sleep(400); };
+      const set = (q, v) => driver.executeScript(`const e=document.querySelector(arguments[0]);const p=e.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement;Object.getOwnPropertyDescriptor(p.prototype,'value').set.call(e,arguments[1]);e.dispatchEvent(new Event('input',{bubbles:true}));`, q, v);
+      const count = async (q) => (await driver.findElements(By.css(q))).length;
+      const until_ = (f, ms = 30000) => driver.wait(f, ms);
+      const ready = () => until_(async () => !(await txt('[data-testid="stage"]')).includes('Getting pictures'), 60000);
+      const probe = (f) => JSON.parse(cp.execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', f]).toString());
+      const px = (x, y) => driver.executeScript(`const c=document.querySelector('[data-testid=stage] canvas');return [...c.getContext('2d').getImageData(Math.round(c.width*arguments[0]),Math.round(c.height*arguments[1]),1,1).data].slice(0,3)`, x, y);
+      const lengths = async () => (await driver.executeScript(`return [...document.querySelectorAll('[data-testid=clip] button')].map(b=>parseFloat(b.getAttribute('aria-label').split(', ')[1]))`));
+
+      // From a calendar event: only that trip's photos, without the dark one and the near-copy.
+      await click('Calendar'); await drop(['goa.ics']); await sleep(1500);
+      await click('Video Create'); await sleep(900); await shot('82-video-home');
+      await click('From a calendar event'); await sleep(600);
+      await set('input[aria-label="Search events"]', 'goa'); await sleep(300);
+      await click('Goa trip'); await shot('83-video-event');
+      await click('Find its photos and videos');
+      await until_(async () => (await count('[data-testid="clip"]')) > 5, 60000); await ready(); await sleep(500);
+      const added = await txt('[role="tabpanel"]');
+      log(added.includes('Added 16 photos and 2 videos') && /1 near-copy and 1 blurry or dark/.test(added), 'Video: finds the photos and videos of a calendar event, and leaves out the dark and repeated ones', added.slice(0, 160));
+      await shot('84-video-clips');
+
+      // Own song: the beat is found, and every cut lands on it.
+      await tab('Music'); await shot('85-video-music-empty');
+      await drop(['Beach song.mp3']); await until_(async () => (await count('[data-testid="wave"]')) > 0);
+      await sleep(1200); await shot('86-video-music');
+      const bpm = parseInt(await txt('[data-testid="bpm"]'), 10); const ls = await lengths(); const beat = 60 / 110;
+      log(Math.abs(bpm - 110) <= 1 && ls.length > 6 && ls.every((l) => Math.abs(l / beat - Math.round(l / beat)) < 0.14), 'Video: finds the beat of a song and cuts on it', `${bpm} bpm, ${ls.length} clips`);
+
+      // Change a clip, then undo it.
+      await (await css('[data-testid="clip"]:nth-child(2) button')).click(); await sleep(500);
+      const before = (await lengths())[1];
+      await (await css('button[aria-label="One beat longer"]')).click(); await sleep(400);
+      const longer = (await lengths())[1];
+      await click('Undo'); await sleep(300);
+      const back = (await lengths())[1];
+      const pic = () => driver.executeScript("return document.querySelector('[data-testid=stage] canvas').toDataURL().length + document.querySelector('[data-testid=stage] canvas').toDataURL().slice(-400)");
+      const was = await pic(); await sleep(600); await shot('87-video-edit-clip');
+      await (await css('[data-testid="swaps"] button')).click(); await ready(); await sleep(700);
+      log(longer > before && back === before && (await pic()) !== was, 'Video: make a clip longer, undo, swap it for another moment', `${before} → ${longer} → ${back}s`);
+
+      // Titles and stickers.
+      await tab('Titles'); await (await css('button[aria-label="Back to the start"]')).click(); await driver.findElement(By.xpath('//button[normalize-space(.)="Title"]')).click(); await sleep(500);
+      await set('#title-text', 'Goa, at last'); await sleep(300);
+      await (await css('button[aria-label="Add Heart"], button[aria-label="Add ❤️"]')).click(); await sleep(400);
+      await (await css('[data-testid="timeline"] button[title="Goa, at last"]')).click(); await sleep(900);
+      await shot('88-video-titles');
+      const box = await css('[data-testid="stage"] button[aria-label^="Title"]'); const y0 = (await box.getRect()).y;
+      await driver.actions().move({ origin: box }).press().move({ origin: box, y: 60 }).release().perform(); await sleep(500);
+      const y1 = (await (await css('[data-testid="stage"] button[aria-label^="Title"]')).getRect()).y;
+      log(y1 - y0 > 40, 'Video: add a title and a sticker, and drag the title', `moved ${Math.round(y1 - y0)} px`);
+
+      // Play: the time moves at the right speed.
+      await (await css('button[aria-label="Play"]')).click(); await until_(async () => !(await txt('[data-testid="time"]')).startsWith('0:00.0'), 15000);
+      const clock = async () => { const [m, s] = (await txt('[data-testid="time"]')).split(' / ')[0].split(':'); return [m * 60 + +s, Date.now()]; };
+      const a = await clock(); await sleep(3000); const b = await clock(); await (await css('button[aria-label="Pause"]')).click();
+      const rate = (b[0] - a[0]) / ((b[1] - a[1]) / 1000);
+      log(Math.abs(rate - 1) < 0.1, 'Video: preview plays at the right speed', `${rate.toFixed(2)}×`);
+
+      // Save it, and check the file itself.
+      await tab('Finish'); await driver.executeScript('window.__fjubSavePath = arguments[0]', fx('Goa.mp4'));
+      const look = async (t) => { await driver.executeScript(`const r=document.querySelector('[data-testid=timeline] > div > div:nth-child(2)');const b=r.getBoundingClientRect();const k=b.width/arguments[1];const e=(n)=>new PointerEvent(n,{bubbles:true,clientX:b.left+arguments[0]*k,clientY:b.top+4,pointerId:1,buttons:1,button:0});r.setPointerCapture=()=>{};r.dispatchEvent(e('pointerdown'));r.dispatchEvent(e('pointerup'));`, t, total); await sleep(500); };
+      const [tm, ts] = (await txt('[data-testid="time"]')).split(' / ')[1].split(':'); const total = tm * 60 + +ts;
+      await click('Save the video');
+      await until_(async () => (await count('[data-testid="video-done"]')) > 0, 120000); await sleep(400); await shot('89-video-finish');
+      const info = probe(fx('Goa.mp4')); const vs = info.streams.find((s) => s.codec_type === 'video'); const as = info.streams.find((s) => s.codec_type === 'audio');
+      log(vs.codec_name === 'h264' && vs.width === 1080 && vs.height === 1920 && as?.codec_name === 'aac' && Math.abs(+info.format.duration - total) < 0.15, 'Video: saves an upright 1080 × 1920 MP4 with the song', `${vs.width}×${vs.height}, ${(+info.format.duration).toFixed(2)}s of ${total}s, ${Math.round(info.format.size / 1e6)} MB`);
+      // What was on the screen is what is in the file.
+      let worst = 0; let where = '';
+      for (const t of [1.3, total * 0.4, total * 0.8]) {
+        await look(t); const shown = +(await txt('[data-testid="time"]')).split(' / ')[0].split(':')[1];
+        const raw = cp.execFileSync('ffmpeg', ['-v', 'error', '-ss', String(t + 0.01), '-i', fx('Goa.mp4'), '-frames:v', '1', '-vf', 'scale=108:192', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+        for (const [x, y] of [[0.15, 0.08], [0.85, 0.3], [0.5, 0.92], [0.2, 0.75]]) {
+          const p = await px(x, y); const o = (Math.round(y * 192) * 108 + Math.round(x * 108)) * 3; const diff = Math.max(...p.map((c, i) => Math.abs(c - raw[o + i])));
+          if (diff > worst) { worst = diff; where = `${t.toFixed(1)}s (${shown}) ${x},${y}: ${p} vs ${[...raw.subarray(o, o + 3)]}`; }
+        }
+      }
+      log(worst < 40, 'Video: the saved video looks like the preview', `largest difference ${worst} of 255 at ${where}`);
+
+      // A YouTube song, in a place where its player can't load: tap along instead. The song stays out of the file.
+      await tab('Music'); await click('YouTube link');
+      await set('input[aria-label="YouTube link"]', 'https://youtu.be/dQw4w9WgXcQ?t=43'); await click('Use'); 
+      await until_(async () => (await txt('[data-testid="song-dock"]')).includes('Open the song in my browser'), 25000);
+      await driver.executeAsyncScript(`const done=arguments[arguments.length-1];let n=0;const t=setInterval(()=>{document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'b',bubbles:true}));if(++n===12){clearInterval(t);done()}},500);`);
+      await sleep(500); const tap = await txt('[data-testid="tap-result"]'); await shot('90-video-youtube');
+      await tab('Finish'); const steps = await txt('[data-testid="song-steps"]'); await shot('91-video-instagram-steps');
+      await click('Square'); await driver.executeScript('window.__fjubSavePath = arguments[0]', fx('Goa square.mp4')); await click('Save the video');
+      await until_(async () => (await count('[data-testid="video-done"]')) > 0, 120000);
+      const sq = probe(fx('Goa square.mp4')); const loud = cp.spawnSync('ffmpeg', ['-i', fx('Goa square.mp4'), '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString().match(/max_volume: (-?[\d.]+|-inf)/)?.[1];
+      const silent = !sq.streams.some((s) => s.codec_type === 'audio') || loud === undefined || loud === '-inf' || +loud < -60;
+      log(/^1(19|20|21) beats/.test(tap) && steps.includes('0:43.0') && sq.streams[0].width === 1080 && sq.streams[0].height === 1080 && silent, 'Video: tap along to a YouTube song; it is not in the saved video', `${tap} | loudest ${loud}`);
+
+      await click('Video Create'); await sleep(1200); await shot('92-video-my-videos');
+      log((await txt('[data-testid="my-video"]')).includes('Goa trip'), 'Video: kept in My videos', await txt('[data-testid="my-video"]'));
+    });
+
     // ------------------------------------------------------------------ Views
     await step('views', async () => {
       await click('Recent'); await sleep(800); await shot('40-recent');

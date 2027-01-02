@@ -5,7 +5,9 @@ mod feed;
 mod history;
 mod jobs;
 mod store;
+mod song_player;
 mod tools;
+mod video;
 
 use std::path::PathBuf;
 
@@ -91,6 +93,7 @@ pub fn run() {
             if let Ok(dir) = temp_dir(app.handle()) {
                 let _ = std::fs::remove_dir_all(&dir);
             }
+            video::tidy(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -120,6 +123,13 @@ pub fn run() {
             tools::photo_info,
             tools::thumbnail,
             tools::preview_rename,
+            video::video_ready,
+            video::video_still,
+            video::video_strip,
+            video::video_jpeg,
+            video::video_title_path,
+            video::pictures_folder,
+            song_player::song_player,
             write_file,
             unique_path,
             temp_path,

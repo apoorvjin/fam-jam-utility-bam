@@ -10,6 +10,7 @@ pub mod pdf;
 pub mod photo;
 pub mod progress;
 pub mod ranges;
+pub mod video;
 
 #[cfg(test)]
 mod scenarios;
