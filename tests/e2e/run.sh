@@ -22,7 +22,8 @@ Xvfb :99 -screen 0 "${SCREEN:-1440x900x24}" >/dev/null 2>&1 & XVFB=$!
 mkdir -p "$WORK/home/.config"
 ln -s "$WORK/fx/Pictures" "$WORK/home/Pictures"
 echo 'XDG_PICTURES_DIR="$HOME/Pictures"' >"$WORK/home/.config/user-dirs.dirs"
-HOME="$WORK/home" tauri-driver --port 4444 >"$WORK/driver.log" 2>&1 & DRIVER=$!
+# GitHub's machines set XDG_CONFIG_HOME, which would hide the Pictures folder named above.
+HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/home/.config" tauri-driver --port 4444 >"$WORK/driver.log" 2>&1 & DRIVER=$!
 trap 'kill $DRIVER $XVFB 2>/dev/null || true; rm -rf "$WORK"' EXIT
 sleep 2
 

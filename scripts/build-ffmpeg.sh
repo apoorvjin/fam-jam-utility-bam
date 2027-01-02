@@ -42,7 +42,7 @@ case "$TARGET" in
       --extra-cflags="-mmacosx-version-min=$MIN" --extra-ldflags="-mmacosx-version-min=$MIN")
     [ "$(uname -m)" = "$CLANG_ARCH" ] || PLATFORM+=(--enable-cross-compile)
     ;;
-  *windows*) PLATFORM+=(--enable-w32threads --enable-mediafoundation --enable-encoder=h264_mf --extra-ldflags=-static) ;;
+  *windows*) PLATFORM+=(--enable-w32threads --enable-d3d11va --enable-mediafoundation --enable-encoder=h264_mf --extra-ldflags=-static) ;;
 esac
 case "$TARGET" in *windows*) ;; *) PLATFORM+=(--enable-pthreads) ;; esac
 
