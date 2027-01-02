@@ -29,8 +29,19 @@ jobs:
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
+      # The video engine (FFmpeg) goes inside the app.
+      - uses: ./.github/actions/engine
+        with:
+          target: ${{ matrix.target }}
       - run: npm ci
-      - run: npm run app:build -- --target ${{ matrix.target }} --bundles dmg
+      - run: npm run app:build -- --target ${{ matrix.target }} --bundles app,dmg --config src-tauri/engine.conf.json
+      - name: Check that the engine is inside the app and runs
+        run: |
+          APP="target/${{ matrix.target }}/release/bundle/macos/Fam Jam Utility Bam.app"
+          if [ ! -d "$APP" ]; then hdiutil attach -quiet -mountpoint /tmp/dmg target/${{ matrix.target }}/release/bundle/dmg/*.dmg; APP="/tmp/dmg/Fam Jam Utility Bam.app"; fi
+          "$APP/Contents/MacOS/ffmpeg" -hide_banner -encoders | grep h264_videotoolbox
+          ls "$APP/Contents/Resources/FFmpeg-LICENSE.txt"
+          plutil -p "$APP/Contents/Info.plist" | grep NSAllowsLocalNetworking
       - uses: actions/upload-artifact@v4
         with:
           name: FamJamUtilityBam-mac-${{ matrix.label }}
