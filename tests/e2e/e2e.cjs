@@ -50,7 +50,7 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
   const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null; // e.g. ONLY=calendar
   const step = async (name, fn) => {
     if (only && name !== 'welcome' && !only.test(name)) return;
-    try { await fn(); } catch (e) { log(false, name, String(e).split('\n')[0]); await shot(`err-${name.replace(/\W+/g, '-')}`).catch(() => {}); }
+    try { await fn(); } catch (e) { log(false, name, String(e).split('\n')[0]); await shot(`err-${name.replace(/\W+/g, '-')}`).catch(() => {}); console.log('on screen:', await driver.executeScript("return [...document.querySelectorAll('main, aside, [role=dialog]')].pop()?.innerText + ' / ' + (document.querySelector('[data-testid=stage]')?.innerText ?? '-')").then((t) => String(t).replace(/\n+/g, ' | ').slice(0, 900)).catch(() => '?')); }
   };
 
   try {

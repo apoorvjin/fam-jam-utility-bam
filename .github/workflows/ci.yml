@@ -70,7 +70,7 @@ jobs:
         include:
           - os: macos-latest
             target: aarch64-apple-darwin
-          - os: macos-latest # the Intel one, run through Rosetta
+          - os: macos-15-intel
             target: x86_64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -88,6 +88,13 @@ jobs:
       - name: Make videos with it
         shell: bash
         run: FJUB_FFMPEG="$PWD/src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ runner.os == 'Windows' && '.exe' || '' }}" cargo test -p fjub-core video
+      - name: What the engine says (only when that failed)
+        if: failure()
+        shell: bash
+        run: |
+          E="$PWD/src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ runner.os == 'Windows' && '.exe' || '' }}"; cd "$RUNNER_TEMP"
+          ffmpeg -v error -y -f lavfi -i testsrc2=s=320x180:r=30:d=2 -c:v libx264 -pix_fmt yuv420p t.mp4
+          "$E" -i t.mp4 -vf "setpts=PTS/1,fps=30:start_time=0,scale=160:90:flags=bicubic,format=rgb24" -f rawvideo -pix_fmt rgb24 -y a.raw 2>&1 | tail -30; echo "exit ${PIPESTATUS[0]}"
       - name: Open an iPhone photo the way the app does (Mac)
         if: runner.os == 'macOS'
         run: |

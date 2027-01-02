@@ -66,17 +66,23 @@ pub struct Frames {
     /// Filled first, so a cut-off last picture can't spoil the one being kept.
     spare: Vec<u8>,
     ended: bool,
+    /// Started with the graphics chip; kept to start again without it if that gives nothing.
+    again: Option<Box<(Engine, Want)>>,
 }
 
 impl Frames {
     pub fn open(engine: &Engine, w: &Want) -> Result<Frames> {
+        Self::start(engine, w, cfg!(target_os = "macos"))
+    }
+
+    pub(crate) fn start(engine: &Engine, w: &Want, chip: bool) -> Result<Frames> {
         let mut c = engine.command();
         c.args(["-v", "error"]);
         if w.hdr != Hdr::None {
             ensure_cube(&w.work, w.hdr)?;
             c.current_dir(&w.work);
         }
-        if cfg!(target_os = "macos") {
+        if chip {
             c.args(["-hwaccel", "videotoolbox"]);
         }
         if w.skim {
@@ -87,7 +93,7 @@ impl Frames {
         let mut child = c.spawn().map_err(|e| Error::io(&engine.ffmpeg, e))?;
         let (width, height) = w.out();
         let out = BufReader::with_capacity(1 << 20, child.stdout.take().expect("piped"));
-        Ok(Frames { child, out, width, height, pixels: vec![0; (width * height * 3) as usize], spare: vec![0; (width * height * 3) as usize], at: None, ended: false })
+        Ok(Frames { child, out, width, height, pixels: vec![0; (width * height * 3) as usize], spare: vec![0; (width * height * 3) as usize], at: None, ended: false, again: chip.then(|| Box::new((engine.clone(), w.clone()))) })
     }
 
     /// Move on to the next picture. False at the end (the last one stays).
@@ -96,6 +102,13 @@ impl Frames {
             return false;
         }
         if self.out.read_exact(&mut self.spare).is_err() {
+            if let Some(kept) = self.again.take().filter(|_| self.at.is_none()) {
+                // Some Macs' chips can't read some videos; the processor can.
+                if let Ok(f) = Self::start(&kept.0, &kept.1, false) {
+                    *self = f;
+                    return self.advance();
+                }
+            }
             self.ended = true;
             return false;
         }

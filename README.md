@@ -152,7 +152,7 @@ The sidebar, search and Home suggestions pick it up automatically.
 ### Tests
 
 ```bash
-cargo test --workspace          # 85 tests: PDF, photo and video operations, calendar merging, reminders, subscriptions, vCard
+cargo test --workspace          # 86 tests: PDF, photo and video operations, calendar merging, reminders, subscriptions, vCard
 npm test                        # 205 interface tests: page ranges, sizes, presets, calendar dates, QR and barcode encoding, bills, resume layout and checks, invitations and guest lists, cutting videos to a beat
 npm run build                   # type-check and build the interface
 tests/e2e/run.sh                # 63 end-to-end checks on the real Linux app, saving screenshots to docs/screenshots

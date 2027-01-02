@@ -13,13 +13,15 @@
 const id = new URLSearchParams(location.search).get("v") || "";
 const say = (m) => parent.postMessage({ from: "fjub-song", id, ...m }, "*");
 let player;
+const about = () => { const d = player.getVideoData ? player.getVideoData() : {}; say({ type: "ready", title: d.title || "", by: d.author || "", length: player.getDuration() || 0 }); };
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player("p", {
     width: "100%", height: "100%", videoId: id,
     playerVars: { playsinline: 1, rel: 0, origin: location.origin },
     events: {
-      onReady: () => { const d = player.getVideoData ? player.getVideoData() : {}; say({ type: "ready", title: d.title || "", by: d.author || "", length: player.getDuration() || 0 }); },
-      onStateChange: (e) => say({ type: "state", playing: e.data === 1, t: player.getCurrentTime() }),
+      onReady: about,
+      // The singer's name is often known only once it plays.
+      onStateChange: (e) => { say({ type: "state", playing: e.data === 1, t: player.getCurrentTime() }); if (e.data === 1) about(); },
       onError: (e) => say({ type: "error", code: e.data }),
     },
   });

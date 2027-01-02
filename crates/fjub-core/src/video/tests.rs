@@ -38,6 +38,21 @@ fn near(got: &[u8], want: [u8; 3], by: u8) -> bool {
     got.iter().zip(want).all(|(a, b)| a.abs_diff(b) <= by)
 }
 
+/// A name that could be taken for something else (Windows doesn't allow the colon).
+const ODD: &str = if cfg!(windows) { "a b, c.mp4" } else { "a b: c.mp4" };
+
+#[test]
+#[cfg(not(target_os = "macos"))]
+fn reads_without_the_graphics_chip_when_that_gives_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = film(dir.path(), "v.mp4", "testsrc2=s=320x180:r=30:d=1", &[]);
+    let w = decode::Want { path, start: 0.0, length: 1.0, speed: 1.0, fps: 10.0, size: (160, 90), cut: None, hdr: Hdr::None, untagged: false, skim: false, work: dir.path().into() };
+    // Only Macs have this one, so here it always fails at first.
+    let mut f = decode::Frames::start(&engine(), &w, true).unwrap();
+    assert!(f.go_to(5));
+    assert_eq!(f.at, Some(5));
+}
+
 #[test]
 fn reads_what_ffmpeg_says_about_an_iphone_video() {
     let p = parse(
@@ -131,7 +146,7 @@ fn finds_photos_and_videos_by_day() {
     let sub = d.path().join("Goa 2026/day 2");
     std::fs::create_dir_all(&sub).unwrap();
     std::fs::create_dir_all(d.path().join("Photos.photoslibrary")).unwrap();
-    film(&sub, "a b: c.mp4", "testsrc2=s=320x180:r=30:d=5", &["-metadata", "creation_time=2026-03-10T09:00:00Z"]);
+    film(&sub, ODD, "testsrc2=s=320x180:r=30:d=5", &["-metadata", "creation_time=2026-03-10T09:00:00Z"]);
     film(&sub, "other.mp4", "testsrc2=s=320x180:r=30:d=5", &["-metadata", "creation_time=2026-03-20T09:00:00Z"]);
     // A live photo: a picture and a short video of the same name.
     film(&sub, "IMG_7.mp4", "testsrc2=s=320x180:r=30:d=2", &["-metadata", "creation_time=2026-03-10T09:00:00Z"]);
@@ -142,12 +157,12 @@ fn finds_photos_and_videos_by_day() {
 
     let all = scan(&engine(), &[d.path().to_path_buf()], None, &Progress::none()).unwrap();
     let names = |f: &scan::Found| f.files.iter().map(|m| m.path.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>();
-    assert_eq!(names(&all), ["a b: c.mp4", "other.mp4", "IMG_7.jpg"], "oldest first, without the live photo's video");
+    assert_eq!(names(&all), [ODD, "other.mp4", "IMG_7.jpg"], "oldest first, without the live photo's video");
     assert_eq!(all.unreadable.len(), 1);
     let v = &all.files[0];
     assert_eq!((v.width, v.height, v.kind, v.has_audio), (320, 180, Kind::Video, false));
     let some = scan(&engine(), &[d.path().to_path_buf()], Some(("2026-03-09".into(), "2026-03-11".into())), &Progress::none()).unwrap();
-    assert_eq!(names(&some), ["a b: c.mp4"]);
+    assert_eq!(names(&some), [ODD]);
 }
 
 #[test]
