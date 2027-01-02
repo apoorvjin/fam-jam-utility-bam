@@ -15,8 +15,7 @@ fn engine() -> Engine {
 fn film(dir: &Path, name: &str, filter: &str, more: &[&str]) -> PathBuf {
     let p = dir.join(name);
     let e = Engine { ffmpeg: "ffmpeg".into() };
-    let (enc, opts) = e.h264().unwrap();
-    let st = e.command().args(["-v", "error", "-y", "-f", "lavfi", "-i", filter]).args(more).args(["-c:v", enc]).args(opts).args(["-pix_fmt", "yuv420p"]).arg(&p).status().unwrap();
+    let st = e.command().args(["-v", "error", "-y", "-f", "lavfi", "-i", filter]).args(more).args(["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]).arg(&p).status().unwrap();
     assert!(st.success(), "could not make {name}");
     p
 }

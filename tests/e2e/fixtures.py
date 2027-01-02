@@ -78,7 +78,7 @@ def scene(w, h, k, sun=0.5, boat=0.3):
         for a in range(-160, 30, 27): dr.line([(px0+w*0.04,hz-h*0.1),(px0+w*0.04+math.cos(math.radians(a))*w*0.13,hz-h*0.1+math.sin(math.radians(a))*w*0.09+h*0.03)], fill=(35,110,60), width=int(w*0.011))
     return im
 def stamp(day, hh, mm): return (T - timedelta(days=day)).strftime("%Y:%m:%d") + " %02d:%02d:00" % (hh, mm)
-def shot_at(im, name, when): e = Image.Exif(); e.get_ifd(0x8769)[0x9003] = when; im.save(TRIP + "/" + name, quality=88, exif=e)
+def shot_at(im, name, when): e = Image.Exif(); e[0x0132] = when; im.save(TRIP + "/" + name, quality=88, exif=e)
 for k in range(14): shot_at(scene(*((1600,1200) if k % 3 else (1200,1600)), k, sun=0.2 + 0.06 * (k % 10), boat=0.75 - 0.05 * (k % 9)), "IMG_%04d.jpg" % (100 + k), stamp(10 - k // 5, 9 + (k % 5) * 2, 7 * k % 60))
 shot_at(scene(1600, 1200, 2, sun=0.32, boat=0.65), "IMG_0120_again.jpg", stamp(10, 13, 15))
 shot_at(Image.new("RGB", (1600, 1200), (6, 6, 9)), "IMG_0121_dark.jpg", stamp(10, 20, 0))

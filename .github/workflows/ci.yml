@@ -87,7 +87,7 @@ jobs:
         run: brew install ffmpeg
       - name: Make videos with it
         shell: bash
-        run: FJUB_FFMPEG="$PWD/src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ runner.os == 'Windows' && '.exe' || '' }}" cargo test -p fjub-core video
+        run: FJUB_FFMPEG="$PWD/src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ runner.os == 'Windows' && '.exe' || '' }}" cargo test -p fjub-core video -- --test-threads=1 # one video at a time, like the app
       - name: What the engine says (only when that failed)
         if: failure()
         shell: bash
