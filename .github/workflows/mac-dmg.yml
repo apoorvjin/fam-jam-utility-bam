@@ -2,6 +2,7 @@ name: Mac DMG
 
 # Builds the macOS installers (.dmg for Apple Silicon and Intel) and keeps them as
 # downloadable artifacts of the run (Actions -> this run -> Artifacts). No release is created.
+# The app inside includes Video Create and its video engine.
 # Runs by hand ("Run workflow", once this file is on the default branch) or when this file changes.
 on:
   workflow_dispatch:
