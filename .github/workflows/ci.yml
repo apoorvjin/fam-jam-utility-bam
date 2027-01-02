@@ -84,7 +84,11 @@ jobs:
           target: ${{ matrix.target }}
       - name: FFmpeg for making the test videos (Mac)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install imageio-ffmpeg
+          mkdir "$RUNNER_TEMP/bin"
+          ln -s "$("$RUNNER_TEMP/v/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/bin/ffmpeg"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
       - name: Make videos with it
         shell: bash
         run: FJUB_FFMPEG="$PWD/src-tauri/binaries/ffmpeg-${{ matrix.target }}${{ runner.os == 'Windows' && '.exe' || '' }}" cargo test -p fjub-core video -- --test-threads=1 # one video at a time, like the app
