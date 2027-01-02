@@ -21,7 +21,7 @@ export const SongDock = forwardRef<Dock, { video: string; start: number; onAbout
     setProblem(null); tell.current.onState("loading");
     const fail = (why: string) => { live.current.ready = false; setProblem(why); tell.current.onState("failed"); };
     let origin = "";
-    call<string>("song_player").then((url) => { if (!url) return fail(playerProblem("offline")); origin = new URL(url).origin; setPage(`${url}?v=${video}`); }).catch((e) => fail(String(e?.message ?? e)));
+    call<string>("song_player").then((url) => { if (!url) return fail(playerProblem("offline")); origin = new URL(url).origin; setPage(`${url}?v=${video}&t=${Math.floor(start)}`); }).catch((e) => fail(String(e?.message ?? e)));
     const late = window.setTimeout(() => { if (!live.current.ready) fail(playerProblem("slow")); }, 15_000);
     const hear = (e: MessageEvent) => {
       const m = e.data;
@@ -34,6 +34,8 @@ export const SongDock = forwardRef<Dock, { video: string; start: number; onAbout
     };
     window.addEventListener("message", hear);
     return () => { window.clearTimeout(late); window.removeEventListener("message", hear); };
+    // The start only matters when the player opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video]);
 
   useImperativeHandle(ref, () => {

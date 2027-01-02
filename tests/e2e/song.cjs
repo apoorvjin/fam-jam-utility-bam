@@ -9,7 +9,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const serve = (fn) => new Promise((r) => { const s = http.createServer(fn); s.listen(0, '127.0.0.1', () => r(s)); });
 
 // Pretends to be YouTube: a song that plays in real time, and starts a little after it is asked to.
-const FAKE = `window.YT={Player:function(el,o){let t0=0,at=0,on=false,ev=o.events;const self=this;window.__song=self;
+const FAKE = `window.YT={Player:function(el,o){let t0=0,at=0,on=false,ev=o.events;const self=this;window.__song=self;t0=o.playerVars.start||0;
   this.getVideoData=()=>({title:'Sunny Days',author:'The Testers'});this.getDuration=()=>200;
   this.getCurrentTime=()=>on?t0+(performance.now()-at)/1000:t0;this.getPlayerState=()=>on?1:2;
   this.seekTo=(t)=>{t0=t;at=performance.now()};this.playVideo=()=>setTimeout(()=>{at=performance.now();on=true;ev.onStateChange({data:1})},400);
@@ -55,7 +55,7 @@ const FAKE = `window.YT={Player:function(el,o){let t0=0,at=0,on=false,ev=o.event
     await page.getByLabel('YouTube link').fill('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=20s');
     await page.getByRole('button', { name: 'Use', exact: true }).click();
     await page.getByText('Sunny Days').first().waitFor({ timeout: 8000 });
-    log(true, 'YouTube song: the player loads and gives the song’s name');
+    log(await page.frames().find((f) => f.url().includes('/song')).evaluate(() => window.__song.getCurrentTime()) === 20, 'YouTube song: the player loads at the link’s moment and gives the song’s name');
 
     // The song has a beat every 0.5 s, from 20.30 s on. Tap on it, a little unevenly, the way a person would.
     await page.getByRole('button', { name: 'Tap' }).click();

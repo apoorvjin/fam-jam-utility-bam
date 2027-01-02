@@ -663,9 +663,9 @@ const size = (f) => (fs.existsSync(fx(f)) ? fs.statSync(fx(f)).size : 0);
       }
       log(worst < 40, 'Video: the saved video looks like the preview', `largest difference ${worst} of 255 at ${where}`);
 
-      // A YouTube song, in a place where its player can't load: tap along instead. The song stays out of the file.
+      // A YouTube song whose player can't play it (no such video, or no internet): tap along instead. The song stays out of the file.
       await tab('Music'); await click('YouTube link');
-      await set('input[aria-label="YouTube link"]', 'https://youtu.be/dQw4w9WgXcQ?t=43'); await click('Use'); 
+      await set('input[aria-label="YouTube link"]', 'https://youtu.be/AAAAAAAAAAA?t=43'); await click('Use'); 
       await until_(async () => (await txt('[data-testid="song-dock"]')).includes('Open the song in my browser'), 25000);
       await driver.executeAsyncScript(`const done=arguments[arguments.length-1];let n=0;const t=setInterval(()=>{document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'b',bubbles:true}));if(++n===12){clearInterval(t);done()}},500);`);
       await sleep(500); const tap = await txt('[data-testid="tap-result"]'); await shot('90-video-youtube');

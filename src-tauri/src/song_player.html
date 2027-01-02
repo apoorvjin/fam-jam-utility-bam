@@ -10,14 +10,15 @@
 <div id="p"></div>
 <script>
 // Talks to the app's window: the song's name, its time, and whether it is playing.
-const id = new URLSearchParams(location.search).get("v") || "";
+const asked = new URLSearchParams(location.search);
+const id = asked.get("v") || "";
 const say = (m) => parent.postMessage({ from: "fjub-song", id, ...m }, "*");
 let player;
 const about = () => { const d = player.getVideoData ? player.getVideoData() : {}; say({ type: "ready", title: d.title || "", by: d.author || "", length: player.getDuration() || 0 }); };
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player("p", {
     width: "100%", height: "100%", videoId: id,
-    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    playerVars: { playsinline: 1, rel: 0, start: Math.floor(+asked.get("t")) || 0, origin: location.origin },
     events: {
       onReady: about,
       // The singer's name is often known only once it plays.
